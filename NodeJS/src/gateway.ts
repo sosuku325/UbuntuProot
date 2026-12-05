@@ -3,6 +3,7 @@ import { Fatal, warn } from './output.ts';
 import { PROJECT_URL } from './project.ts';
 
 export const MAX_CONNECTIONS = 64;
+export const MAX_PER_ADDRESS = 16;
 export const LOGIN_FAILURES = 10;
 const LOGIN_WINDOW_MS = 600_000;
 const BAN_MS = 900_000;
@@ -42,12 +43,32 @@ export class LoginGuard {
   }
 }
 
+export class Slots { // open connections, in all and per address
+  private total = 0;
+  private readonly open = new Map<string, number>();
+
+  take(ip: string): boolean {
+    const mine = this.open.get(ip) ?? 0;
+    if (this.total >= MAX_CONNECTIONS || mine >= MAX_PER_ADDRESS) return false;
+    this.total++;
+    this.open.set(ip, mine + 1);
+    return true;
+  }
+
+  release(ip: string): void {
+    this.total--;
+    const left = (this.open.get(ip) ?? 1) - 1;
+    if (left) this.open.set(ip, left);
+    else this.open.delete(ip);
+  }
+}
+
 export class Gateway {
   private readonly port: number;
   private readonly handlers: { ssh: Handler; http: Handler };
   private readonly guard: LoginGuard;
   private readonly server = net.createServer((socket) => this.accept(socket));
-  private active = 0;
+  private readonly slots = new Slots();
 
   constructor(port: number, handlers: { ssh: Handler; http: Handler }, guard: LoginGuard) {
     this.port = port;
@@ -81,9 +102,8 @@ export class Gateway {
 
   private accept(socket: net.Socket): void {
     const ip = (socket.remoteAddress ?? '').replace(/^::ffff:/, '');
-    if (this.guard.isBanned(ip) || this.active >= MAX_CONNECTIONS) return void socket.destroy();
-    this.active++;
-    socket.once('close', () => this.active--).on('error', () => socket.destroy());
+    if (this.guard.isBanned(ip) || !this.slots.take(ip)) return void socket.destroy();
+    socket.once('close', () => this.slots.release(ip)).on('error', () => socket.destroy());
     socket.setKeepAlive(true, 60_000);
     socket.setNoDelay(true);
     sniff(socket)

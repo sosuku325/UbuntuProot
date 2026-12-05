@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import net from 'node:net';
 import { after, before, it, mock } from 'node:test';
-import { LOGIN_FAILURES, LoginGuard, sniff, type Kind } from '../../src/gateway.ts';
+import { LOGIN_FAILURES, LoginGuard, MAX_CONNECTIONS, MAX_PER_ADDRESS, Slots, sniff, type Kind } from '../../src/gateway.ts';
 import { sleep } from '../../src/net.ts';
 
 let server: net.Server;
@@ -55,6 +55,16 @@ it('keeps what it read for the next reader', async () => {
   assert.equal(data.toString(), 'SSH-2.0-test\r\n');
   client.destroy();
   socket.destroy();
+});
+
+it('limits connections in all and per address', () => {
+  const slots = new Slots();
+  for (let count = 0; count < MAX_PER_ADDRESS; count++) assert.ok(slots.take('192.0.2.1'));
+  assert.ok(!slots.take('192.0.2.1'));
+  slots.release('192.0.2.1');
+  assert.ok(slots.take('192.0.2.1'));
+  for (let count = 0; count < MAX_CONNECTIONS - MAX_PER_ADDRESS; count++) assert.ok(slots.take(`198.51.100.${count}`));
+  assert.ok(!slots.take('203.0.113.1'));
 });
 
 it('blocks an address after repeated failures, and forgets them after a success', () => {

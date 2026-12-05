@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from .web import WebTerminal
 
 MAX_CONNECTIONS = 64
+MAX_PER_ADDRESS = 16
 SNIFF_SECONDS = 3.0
 LOGIN_FAILURES = 10
 LOGIN_WINDOW = 600
@@ -53,12 +54,31 @@ class LoginGuard:
             self._failures.pop(ip, None)
 
 
+class Slots:  # open connections, in all and per address
+    def __init__(self):
+        self._open: dict = {}
+        self._lock = threading.Lock()
+
+    def take(self, ip: str) -> bool:
+        with self._lock:
+            if sum(self._open.values()) >= MAX_CONNECTIONS or self._open.get(ip, 0) >= MAX_PER_ADDRESS:
+                return False
+            self._open[ip] = self._open.get(ip, 0) + 1
+            return True
+
+    def release(self, ip: str) -> None:
+        with self._lock:
+            self._open[ip] -= 1
+            if not self._open[ip]:
+                del self._open[ip]
+
+
 class Gateway:
     def __init__(self, port: int, ssh: SSHServer, web: WebTerminal | None, guard: LoginGuard):
         self.ssh = ssh
         self.web = web
         self.guard = guard
-        self._slots = threading.BoundedSemaphore(MAX_CONNECTIONS)
+        self._slots = Slots()
         self._stopped = threading.Event()
         self._listener = _listen(port)
 
@@ -82,7 +102,7 @@ class Gateway:
                 time.sleep(0.1)  # for example too many open files: try again
                 continue
             ip = address[0][7:] if address[0].startswith("::ffff:") else address[0]
-            if self.guard.is_banned(ip) or not self._slots.acquire(blocking=False):
+            if self.guard.is_banned(ip) or not self._slots.take(ip):
                 connection.close()
                 continue
             threading.Thread(target=self._serve, args=(connection, ip), daemon=True).start()
@@ -105,7 +125,7 @@ class Gateway:
         finally:
             with contextlib.suppress(OSError):
                 connection.close()
-            self._slots.release()
+            self._slots.release(ip)
 
 
 def sniff(connection: socket.socket, timeout: float = SNIFF_SECONDS) -> str:

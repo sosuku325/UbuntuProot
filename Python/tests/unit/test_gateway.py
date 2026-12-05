@@ -35,6 +35,18 @@ class SniffTest(unittest.TestCase):
         self.assertEqual(self.sniff(close=True), "closed")
 
 
+class SlotsTest(unittest.TestCase):
+    def test_limits_connections_in_all_and_per_address(self):
+        slots = gateway.Slots()
+        self.assertTrue(all(slots.take("192.0.2.1") for _ in range(gateway.MAX_PER_ADDRESS)))
+        self.assertFalse(slots.take("192.0.2.1"))
+        slots.release("192.0.2.1")
+        self.assertTrue(slots.take("192.0.2.1"))
+        others = [f"198.51.100.{number}" for number in range(gateway.MAX_CONNECTIONS - gateway.MAX_PER_ADDRESS)]
+        self.assertTrue(all(slots.take(ip) for ip in others))
+        self.assertFalse(slots.take("203.0.113.1"))
+
+
 class LoginGuardTest(unittest.TestCase):
     def test_bans_after_repeated_failures(self):
         guard = gateway.LoginGuard()
