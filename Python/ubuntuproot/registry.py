@@ -16,6 +16,8 @@ from .paths import RUN_DIR
 from .unpack import extract_tar, remove
 
 MIRRORS = {"docker.io": ("registry-1.docker.io", "mirror.gcr.io")}
+_TAG = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}")
+_DIGEST = re.compile(r"[a-z0-9]+(?:[.+_-][a-z0-9]+)*:[A-Za-z0-9=_-]+")
 _MANIFEST_TYPES = ", ".join((
     "application/vnd.oci.image.index.v1+json",
     "application/vnd.docker.distribution.manifest.list.v2+json",
@@ -33,9 +35,12 @@ class ImageRef:
 
     @classmethod
     def parse(cls, text: str) -> ImageRef:
-        name, tag = text.strip(), "latest"
+        name, tag, valid = text.strip(), "latest", _TAG
         if "@" in name:
             name, tag = name.split("@", 1)
+            valid = _DIGEST
+            if ":" in name.rsplit("/", 1)[-1]:
+                name = name.rsplit(":", 1)[0]  # name:tag@digest: the digest decides
         elif ":" in name.rsplit("/", 1)[-1]:
             name, tag = name.rsplit(":", 1)
         first, _, rest = name.partition("/")
@@ -45,7 +50,7 @@ class ImageRef:
             registry, repository = "docker.io", name.lower()
         if registry == "docker.io" and "/" not in repository:
             repository = "library/" + repository
-        if not tag or not re.fullmatch(r"[a-z0-9][a-z0-9._/-]*", repository):
+        if not valid.fullmatch(tag) or not re.fullmatch(r"[a-z0-9][a-z0-9._/-]*", repository):
             raise Fatal(f"OS={text} is not a valid image name. Examples: ubuntu:24.04, debian:13, alpine")
         return cls(registry, repository, tag)
 

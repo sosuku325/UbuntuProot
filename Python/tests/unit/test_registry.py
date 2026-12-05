@@ -18,6 +18,7 @@ class ImageRefTest(unittest.TestCase):
             "ghcr.io/owner/image:tag": ("ghcr.io", "owner/image", "tag", "ghcr.io/owner/image:tag"),
             "localhost:5000/x:y": ("localhost:5000", "x", "y", "localhost:5000/x:y"),
             "ubuntu@sha256:abc": ("docker.io", "library/ubuntu", "sha256:abc", "ubuntu@sha256:abc"),
+            "ubuntu:24.04@sha256:abc": ("docker.io", "library/ubuntu", "sha256:abc", "ubuntu@sha256:abc"),
         }
         for text, (registry, repository, tag, shown) in cases.items():
             with self.subTest(text=text):
@@ -26,7 +27,7 @@ class ImageRefTest(unittest.TestCase):
                 self.assertEqual(str(ref), shown)
 
     def test_invalid_names(self):
-        for text in ("bad name!", "ubuntu:", "/"):
+        for text in ("bad name!", "ubuntu:", "/", "ubuntu:24 04", "ubuntu:-rc", "ubuntu@latest", "ubuntu:" + "x" * 129):
             with self.subTest(text=text), self.assertRaises(Fatal):
                 ImageRef.parse(text)
 

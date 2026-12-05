@@ -14,6 +14,7 @@ it('parses and shows image names', () => {
     'ghcr.io/owner/image:tag': ['ghcr.io', 'owner/image', 'tag', 'ghcr.io/owner/image:tag'],
     'localhost:5000/x:y': ['localhost:5000', 'x', 'y', 'localhost:5000/x:y'],
     'ubuntu@sha256:abc': ['docker.io', 'library/ubuntu', 'sha256:abc', 'ubuntu@sha256:abc'],
+    'ubuntu:24.04@sha256:abc': ['docker.io', 'library/ubuntu', 'sha256:abc', 'ubuntu@sha256:abc'],
   };
   for (const [text, [registry, repository, tag, shown]] of Object.entries(cases)) {
     const ref = parseImage(text);
@@ -23,7 +24,9 @@ it('parses and shows image names', () => {
 });
 
 it('rejects invalid names', () => {
-  for (const text of ['bad name!', 'ubuntu:', '/']) assert.throws(() => parseImage(text), /not a valid image name/, text);
+  for (const text of ['bad name!', 'ubuntu:', '/', 'ubuntu:24 04', 'ubuntu:-rc', 'ubuntu@latest', `ubuntu:${'x'.repeat(129)}`]) {
+    assert.throws(() => parseImage(text), /not a valid image name/, text);
+  }
 });
 
 const INDEX: Manifest = { manifests: [

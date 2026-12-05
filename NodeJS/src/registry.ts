@@ -8,6 +8,8 @@ import { RUN_DIR } from './paths.ts';
 import { extractTar, remove } from './unpack.ts';
 
 const MIRRORS: Record<string, string[]> = { 'docker.io': ['registry-1.docker.io', 'mirror.gcr.io'] };
+const TAG = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/;
+const DIGEST = /^[a-z0-9]+(?:[.+_-][a-z0-9]+)*:[A-Za-z0-9=_-]+$/;
 const MANIFEST_TYPES = [
   'application/vnd.oci.image.index.v1+json',
   'application/vnd.docker.distribution.manifest.list.v2+json',
@@ -39,8 +41,14 @@ export interface ManifestSource {
 export function parseImage(text: string): ImageRef {
   let name = text.trim();
   let tag = 'latest';
-  if (name.includes('@')) [name, tag] = [name.slice(0, name.indexOf('@')), name.slice(name.indexOf('@') + 1)];
-  else if (name.lastIndexOf(':') > name.lastIndexOf('/')) [name, tag] = [name.slice(0, name.lastIndexOf(':')), name.slice(name.lastIndexOf(':') + 1)];
+  let valid = TAG;
+  const hasTag = (): boolean => name.lastIndexOf(':') > name.lastIndexOf('/');
+  if (name.includes('@')) {
+    [name, tag, valid] = [name.slice(0, name.indexOf('@')), name.slice(name.indexOf('@') + 1), DIGEST];
+    if (hasTag()) name = name.slice(0, name.lastIndexOf(':')); // name:tag@digest: the digest decides
+  } else if (hasTag()) {
+    [name, tag] = [name.slice(0, name.lastIndexOf(':')), name.slice(name.lastIndexOf(':') + 1)];
+  }
   const slash = name.indexOf('/');
   const first = slash < 0 ? name : name.slice(0, slash);
   const rest = slash < 0 ? '' : name.slice(slash + 1);
@@ -51,7 +59,7 @@ export function parseImage(text: string): ImageRef {
     repository = rest.toLowerCase();
   }
   if (registry === 'docker.io' && !repository.includes('/')) repository = `library/${repository}`;
-  if (!tag || !/^[a-z0-9][a-z0-9._/-]*$/.test(repository)) {
+  if (!valid.test(tag) || !/^[a-z0-9][a-z0-9._/-]*$/.test(repository)) {
     throw new Fatal(`OS=${text} is not a valid image name. Examples: ubuntu:24.04, debian:13, alpine`);
   }
   return { registry, repository, tag };
