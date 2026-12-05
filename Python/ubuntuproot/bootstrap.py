@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import importlib
 import os
@@ -51,15 +52,22 @@ def _ensure_paramiko(restarted: bool) -> None:
     say("Installing paramiko…")
     PY_LIB_DIR.mkdir(parents=True, exist_ok=True)
     output = ""
-    for pip in _pip_commands():
-        result = subprocess.run(pip + ["install", "--target", str(PY_LIB_DIR), "--upgrade", "--quiet",
-                                       "--no-cache-dir", "--disable-pip-version-check", "--no-warn-script-location",
-                                       "paramiko"],
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dict(os.environ, PIP_NO_INPUT="1"))
-        if result.returncode == 0:
-            _restart()  # the new packages load cleanly in a fresh interpreter
-        output = result.stdout.decode(errors="replace").strip()
-    raise Fatal("pip could not install paramiko:\n  " + "\n  ".join(output.splitlines()[-12:]))
+    try:
+        for pip in _pip_commands():
+            result = subprocess.run(pip + ["install", "--target", str(PY_LIB_DIR), "--upgrade", "--quiet",
+                                           "--no-cache-dir", "--disable-pip-version-check", "--no-warn-script-location",
+                                           "paramiko"],
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    env=dict(os.environ, PIP_NO_INPUT="1"))
+            if result.returncode == 0:
+                break
+            output = result.stdout.decode(errors="replace").strip()
+        else:
+            raise Fatal("pip could not install paramiko:\n  " + "\n  ".join(output.splitlines()[-12:]))
+    finally:
+        with contextlib.suppress(OSError):
+            (RUN_DIR / "pip.pyz").unlink()
+    _restart()  # the new packages load cleanly in a fresh interpreter
 
 
 def _pip_commands():
