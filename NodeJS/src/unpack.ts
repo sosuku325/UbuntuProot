@@ -146,6 +146,7 @@ function external(file: string, format: string, commands: string[][]): Readable 
   const child = spawn(command[0], command.slice(1), { stdio: [input, 'pipe', 'ignore'] });
   fs.closeSync(input);
   const output = child.stdout as Readable;
+  child.once('error', (error) => output.destroy(error));
   child.on('exit', (code) => {
     if (code) output.destroy(new Error(`${command[0]} failed with exit status ${code}`));
   });
