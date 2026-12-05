@@ -43,7 +43,11 @@ class GuestSFTP(paramiko.SFTPServerInterface):
     @_sftp_errors
     def list_folder(self, path):
         folder = self._host(path)
-        return [_attributes(os.lstat(os.path.join(folder, name)), name) for name in os.listdir(folder)]
+        entries = []
+        for name in os.listdir(folder):
+            with contextlib.suppress(OSError):  # removed meanwhile
+                entries.append(_attributes(os.lstat(os.path.join(folder, name)), name))
+        return entries
 
     @_sftp_errors
     def stat(self, path):
