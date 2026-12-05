@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, it } from 'node:test';
 import zlib from 'node:zlib';
 import { extractTar, resolveInRoot } from '../../src/unpack.ts';
-import { pax, tarGz, type Entry } from '../tar.ts';
+import { pax, tar, tarGz, type Entry } from '../tar.ts';
 
 let base: string;
 let root: string;
@@ -99,6 +99,14 @@ it('reads PAX names', async () => {
   const long = `${'x'.repeat(120)}/file`;
   await extract([pax({ path: long }), { name: 'ignored', data: 'long' }]);
   assert.equal(fs.readFileSync(path.join(root, long), 'utf8'), 'long');
+});
+
+it('reads zstd layers', { skip: !('zstdCompressSync' in zlib) }, async () => {
+  const archive = path.join(base, 'layer.tar.zst');
+  const compress = (zlib as unknown as { zstdCompressSync(data: Buffer): Buffer }).zstdCompressSync;
+  fs.writeFileSync(archive, compress(tar([{ name: 'etc/hostname', data: 'box\n' }])));
+  assert.equal(await extractTar(archive, root), 0);
+  assert.equal(fs.readFileSync(path.join(root, 'etc/hostname'), 'utf8'), 'box\n');
 });
 
 it('explains zstd on Node.js without it', { skip: 'createZstdDecompress' in zlib }, async () => {

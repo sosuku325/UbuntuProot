@@ -107,6 +107,15 @@ class ExtractTest(unittest.TestCase):
         with self.assertRaises(Fatal):
             extract_tar(archive, self.root)
 
+    @unittest.skipIf(sys.version_info < (3, 14), "needs Python 3.14")
+    def test_zstd_layers(self):
+        archive = self.base / "layer.tar.zst"
+        with tarfile.open(archive, "w:zst") as tar:
+            info, data = entry("etc/hostname", data=b"box\n")
+            tar.addfile(info, io.BytesIO(data))
+        self.assertEqual(extract_tar(archive, self.root), 0)
+        self.assertEqual((self.root / "etc/hostname").read_bytes(), b"box\n")
+
     def test_symlink_loops_are_detected(self):
         os.symlink("b", self.root / "a")
         os.symlink("a", self.root / "b")
