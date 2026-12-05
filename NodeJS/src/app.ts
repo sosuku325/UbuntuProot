@@ -73,7 +73,7 @@ export async function run(): Promise<number> {
 
 async function lockDataDir(): Promise<void> {
   fs.mkdirSync(DATA_DIR, { recursive: true });
-  // an abstract socket: the kernel releases it when this process ends, however it ends
+  // abstract socket shared with the Python version; freed when the process ends
   const name = `\0ubuntuproot-${crypto.createHash('sha1').update(DATA_DIR).digest('hex')}`;
   const lock = net.createServer();
   try {

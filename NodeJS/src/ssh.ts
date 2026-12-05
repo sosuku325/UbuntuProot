@@ -167,7 +167,7 @@ function forward(accept: AcceptConnection, reject: RejectConnection, info: Tcpip
   });
 }
 
-// the output of what is still running in the background is not waited for
+// doesn't wait for the output of background jobs
 function settled(streams: Readable[], idleMs = 200): Promise<void> {
   return new Promise((resolve) => {
     let open = streams.filter((stream) => !stream.readableEnded).length;

@@ -45,19 +45,19 @@ def _install(os_spec: str, arch: Arch) -> None:
             try:
                 net.download(os_spec, download)
             except (OSError, ValueError) as exc:
-                raise Fatal(f"Could not download OS={os_spec} ({net.reason(exc)}).") from None
+                raise Fatal(f"Could not download OS={os_spec}: {net.reason(exc)}") from None
             origin, skipped = os_spec, _unpack(download, staging, os_spec)
         elif os_spec.startswith(("/", "./", "../", "~")) or os_spec.lower().endswith(_TARBALL_SUFFIXES):
             archive = BASE_DIR / Path(os_spec).expanduser()
             if not archive.is_file():
-                raise Fatal(f"OS={os_spec}: file not found ({archive}).")
+                raise Fatal(f"OS={os_spec}: {archive} not found.")
             say(f"Installing {archive.name}…")
             origin, skipped = str(archive), _unpack(archive, staging, os_spec)
         else:
             origin, skipped = registry.pull(registry.ImageRef.parse(os_spec), arch, staging)
         _flatten_single_directory(staging)
         if not any((staging / name).exists() for name in ("bin", "usr", "etc")):
-            raise Fatal(f"OS={os_spec} does not contain a Linux system (no /bin, /usr or /etc).")
+            raise Fatal(f"OS={os_spec} does not contain a Linux system: no /bin, /usr or /etc.")
     except BaseException:
         remove(str(staging))
         raise
@@ -65,7 +65,7 @@ def _install(os_spec: str, arch: Arch) -> None:
         remove(str(download))
     os.rename(staging, ROOTFS_DIR)
     if skipped:
-        warn(f"{skipped} file(s) of the system image could not be unpacked and were skipped.")
+        warn(f"Skipped {skipped} file{'' if skipped == 1 else 's'} of the system image that could not be unpacked.")
     _write_state({"os": os_spec, "origin": origin, "arch": arch.docker,
                   "installed": datetime.now(timezone.utc).isoformat(timespec="seconds")})
 
@@ -74,7 +74,7 @@ def _unpack(archive: Path, staging: Path, os_spec: str) -> int:
     try:
         return extract_tar(archive, staging)
     except tarfile.TarError as exc:
-        raise Fatal(f"OS={os_spec} is not a tar archive that can be unpacked ({exc}).") from None
+        raise Fatal(f"OS={os_spec} could not be unpacked as a tar archive: {exc}") from None
 
 
 def _normalize(spec: str) -> str:

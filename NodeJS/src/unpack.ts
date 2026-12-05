@@ -88,7 +88,7 @@ function applyWhiteout(root: string, name: string, created: Set<string>, created
   if (!created.has(hidden)) remove(resolveInRoot(root, hidden, false));
 }
 
-// entries of this layer may come before its whiteouts, so only what lower layers left is removed
+// whiteouts may follow this layer's own entries: remove only what lower layers left
 function clearLowerLayers(root: string, directory: string, created: Set<string>, createdDirs: Set<string>): void {
   const host = resolveInRoot(root, directory);
   let children: string[];

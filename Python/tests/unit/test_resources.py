@@ -115,7 +115,7 @@ class ResourceViewTest(unittest.TestCase):
         self.assertEqual([line.split()[0] for line in stat if line.startswith("cpu")], ["cpu", "cpu0"])
         self.assertIn("intr 12345", stat)
         self.assertIn("procs_running 1", stat)
-        self.assertEqual(view.summary(), "256 MiB memory, 1 CPU (20%)")
+        self.assertEqual(view.summary(), "256 MiB memory, 1 CPU at 20%")
 
     def test_sys_shows_only_the_usable_cpus(self):
         write(self.cgroup, {"cpu.max": "150000 100000"})

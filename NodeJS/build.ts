@@ -5,11 +5,11 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const TARGET = path.join(HERE, 'UbuntuProot.js');
-// first in the file and compiled for Node 12, so even old Node.js versions can show it
+// first in the file and in old syntax, so even old Node.js versions show it
 const VERSION_CHECK =
   "if (+process.versions.node.split('.')[0] < 18) { console.error('UbuntuProot needs Node.js 18 or newer (this is ' + process.version + ').'); process.exit(1); }";
 
-// a server never uses ssh2's client half: leave it out of the file users download
+// leave out ssh2's client half: the server never uses it
 const ssh2ServerOnly: Plugin = {
   name: 'ssh2-server-only',
   setup(context) {

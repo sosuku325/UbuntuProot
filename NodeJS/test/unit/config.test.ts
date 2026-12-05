@@ -63,7 +63,7 @@ it('reports every problem at once', () => {
 
 it('warns about typos and short passwords', () => {
   const { warnings } = load('OS=alpine\nHOSTNAME=box\nhostnam=x\nPASSWORD=short\nPORT=1\n');
-  assert.ok(warnings.includes('.env: unknown setting hostnam (did you mean HOSTNAME?)'), warnings.join('|'));
+  assert.ok(warnings.includes('.env: unknown setting hostnam. Did you mean HOSTNAME?'), warnings.join('|'));
   assert.ok(warnings.some((warning) => warning.includes('shorter than 8')));
 });
 

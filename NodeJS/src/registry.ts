@@ -52,7 +52,7 @@ export function parseImage(text: string): ImageRef {
   }
   if (registry === 'docker.io' && !repository.includes('/')) repository = `library/${repository}`;
   if (!tag || !/^[a-z0-9][a-z0-9._/-]*$/.test(repository)) {
-    throw new Fatal(`OS=${text} is not a valid image name (examples: ubuntu:24.04, debian:13, alpine).`);
+    throw new Fatal(`OS=${text} is not a valid image name. Examples: ubuntu:24.04, debian:13, alpine`);
   }
   return { registry, repository, tag };
 }
@@ -142,7 +142,7 @@ export async function pull(ref: ImageRef, arch: Arch, root: string): Promise<[st
     } catch (error) {
       if (error instanceof Fatal) throw error;
       if (error instanceof net.HttpError && [401, 403, 404].includes(error.status)) {
-        throw new Fatal(`Image ${formatImage(ref)} was not found (or it is private). Check OS= in .env.`);
+        throw new Fatal(`Image ${formatImage(ref)} was not found or is private. Check OS= in .env.`);
       }
       problems.push(`${host}: ${net.reason(error)}`);
     } finally {
@@ -163,7 +163,7 @@ export async function platformManifest(registry: ManifestSource, ref: ImageRef, 
       const available = [...new Set(manifest.manifests.map((entry) => entry.platform?.architecture ?? '?'))]
         .filter((name) => name !== 'unknown')
         .sort();
-      throw new Fatal(`${formatImage(ref)} has no build for this CPU (${arch.docker}); it has: ${available.join(', ')}.`);
+      throw new Fatal(`${formatImage(ref)} has no build for this CPU, ${arch.docker}; it has: ${available.join(', ')}.`);
     }
     const exact = candidates.filter((entry) => (entry.platform?.variant ?? arch.variant) === arch.variant);
     return registry.manifest((exact[0] ?? candidates[0]).digest);

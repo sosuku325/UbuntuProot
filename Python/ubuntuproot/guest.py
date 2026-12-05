@@ -76,7 +76,7 @@ class Guest:
                 continue
             if result.stdout.strip() == b"ok":
                 if no_seccomp:
-                    warn("PRoot runs in compatibility mode (seccomp is unavailable here), which is slower.")
+                    warn("seccomp is unavailable here, so PRoot runs in a slower compatibility mode.")
                 return
             output = (result.stderr or result.stdout).decode(errors="replace").strip()
             failure = output[-400:] or f"exit status {result.returncode}"
@@ -120,12 +120,12 @@ class Guest:
                for line in lines):
             return  # the empty rc.local several distributions ship
         if not os.access(script, os.X_OK):
-            warn("/etc/rc.local is not executable, so it was skipped (fix: chmod +x /etc/rc.local).")
+            warn("Skipped /etc/rc.local: it is not executable. Fix: chmod +x /etc/rc.local")
             return
         processes.spawn(self.command(["/bin/sh", "-c", f"exec /etc/rc.local >>{RC_LOCAL_LOG} 2>&1"]),
                         env=self.environment(), stdin=subprocess.DEVNULL,
                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        say(f"Started /etc/rc.local (output: {RC_LOCAL_LOG}).")
+        say(f"Started /etc/rc.local; its output goes to {RC_LOCAL_LOG}.")
 
     def provision(self) -> None:
         full = self.config.hostname
@@ -143,7 +143,7 @@ class Guest:
         self._add_host_groups()
         self.path("/var/log").mkdir(parents=True, exist_ok=True)
         if self.path("/etc/apt").is_dir():
-            # retries as apt 2.3.2 and newer do by default; read first, so any other setting wins
+            # apt 2.3.2+'s default; read first, so any other setting wins
             self.write_file("/etc/apt/apt.conf.d/00ubuntuproot", _template("apt-defaults.conf"))
             self.write_file("/etc/apt/apt.conf.d/99ubuntuproot", _template("apt.conf"))
         self._configure_pacman()

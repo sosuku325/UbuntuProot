@@ -32,7 +32,7 @@ def prepare() -> Config:
 def _lock_data_dir() -> None:
     global _lock
     DATA_DIR.mkdir(exist_ok=True)
-    # an abstract socket, the same as the Node.js version's: the kernel releases it when this process ends
+    # abstract socket shared with the Node.js version; freed when the process ends
     _lock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     try:
         _lock.bind("\0ubuntuproot-" + hashlib.sha1(str(DATA_DIR).encode()).hexdigest())
@@ -48,7 +48,7 @@ def _ensure_paramiko(restarted: bool) -> None:
     except ImportError:
         if restarted:
             raise Fatal(f"paramiko was installed but cannot be loaded. Delete {PY_LIB_DIR} and start again.") from None
-    say("Installing Python packages (paramiko)…")
+    say("Installing paramiko…")
     PY_LIB_DIR.mkdir(parents=True, exist_ok=True)
     output = ""
     for pip in _pip_commands():
@@ -70,7 +70,7 @@ def _pip_commands():
     try:
         net.download(PIP_ZIPAPP, zipapp)
     except (OSError, ValueError) as exc:
-        warn(f"Could not download pip.pyz ({net.reason(exc)}).")
+        warn(f"Could not download pip.pyz: {net.reason(exc)}")
         return
     yield [sys.executable, str(zipapp)]
 

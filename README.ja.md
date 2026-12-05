@@ -69,17 +69,16 @@ UbuntuProot は、[Pterodactyl](https://pterodactyl.io/) の Python サーバー
 4. サーバーを起動します。初回はすべてをダウンロードします（通常1分以内）：
 
    ```text
-   [vps] Installing Python packages (paramiko)…
+   [vps] Installing paramiko…
    [vps] Downloading PRoot…
    [vps] Downloading ubuntu:24.04 (amd64, 30 MB)…
-   [vps] Downloading ttyd (web terminal)…
-   [vps] Inside the VPS, free, top and similar tools show its limits: 256 MiB memory, 1 CPU (20%).
+   [vps] Downloading ttyd…
+   [vps] Inside the VPS, free, top and similar tools show its limits: 256 MiB memory, 1 CPU at 20%.
    [vps] Ready: Ubuntu 24.04.5 LTS. SSH/SFTP: ssh root@203.0.113.10 -p 25565  Web: http://203.0.113.10:25565
    [vps] This console is a root shell of the VPS: type commands here.
    ```
 
-   Node.js 版は Python のパッケージが不要なので最初の行は出ず、SSH の端末にも ttyd を使うため
-   `Downloading ttyd (terminal)…` と表示されます。
+   Node.js 版では最初の行は出ません。
 5. `ssh root@<アドレス> -p <ポート>` で接続するか、ブラウザで `http://<アドレス>:<ポート>` を開くか、
    パネルのコンソールに直接コマンドを入力します。
 

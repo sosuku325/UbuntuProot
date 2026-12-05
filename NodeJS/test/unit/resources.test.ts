@@ -117,7 +117,7 @@ it('shows the CPU limit', () => {
   assert.equal(stat[0], `cpu  200 0 100 ${500 * 100 - 300} 0 0 0 0 0 0`);
   assert.deepEqual(stat.filter((line) => line.startsWith('cpu')).map((line) => line.split(' ')[0]), ['cpu', 'cpu0']);
   assert.ok(stat.includes('intr 12345') && stat.includes('procs_running 1'));
-  assert.equal(resources.summary(), '256 MiB memory, 1 CPU (20%)');
+  assert.equal(resources.summary(), '256 MiB memory, 1 CPU at 20%');
 });
 
 it('shows only the CPUs it may use in /sys', () => {

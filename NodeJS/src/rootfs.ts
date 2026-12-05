@@ -52,12 +52,12 @@ async function install(osSpec: string, arch: Arch): Promise<void> {
       try {
         await net.download(osSpec, download);
       } catch (error) {
-        throw new Fatal(`Could not download OS=${osSpec} (${net.reason(error)}).`);
+        throw new Fatal(`Could not download OS=${osSpec}: ${net.reason(error)}`);
       }
       [origin, skipped] = [osSpec, await unpack(download, staging, osSpec)];
     } else if (/^(\/|\.\/|\.\.\/|~)/.test(osSpec) || TARBALL_SUFFIXES.some((suffix) => osSpec.toLowerCase().endsWith(suffix))) {
       const archive = path.resolve(BASE_DIR, osSpec.replace(/^~(?=\/|$)/, os.homedir()));
-      if (!fs.statSync(archive, { throwIfNoEntry: false })?.isFile()) throw new Fatal(`OS=${osSpec}: file not found (${archive}).`);
+      if (!fs.statSync(archive, { throwIfNoEntry: false })?.isFile()) throw new Fatal(`OS=${osSpec}: ${archive} not found.`);
       say(`Installing ${path.basename(archive)}…`);
       [origin, skipped] = [archive, await unpack(archive, staging, osSpec)];
     } else {
@@ -65,7 +65,7 @@ async function install(osSpec: string, arch: Arch): Promise<void> {
     }
     flattenSingleDirectory(staging);
     if (!['bin', 'usr', 'etc'].some((name) => fs.existsSync(path.join(staging, name)))) {
-      throw new Fatal(`OS=${osSpec} does not contain a Linux system (no /bin, /usr or /etc).`);
+      throw new Fatal(`OS=${osSpec} does not contain a Linux system: no /bin, /usr or /etc.`);
     }
   } catch (error) {
     remove(staging);
@@ -74,7 +74,7 @@ async function install(osSpec: string, arch: Arch): Promise<void> {
     remove(download);
   }
   fs.renameSync(staging, ROOTFS_DIR);
-  if (skipped) warn(`${skipped} file(s) of the system image could not be unpacked and were skipped.`);
+  if (skipped) warn(`Skipped ${skipped} file${skipped === 1 ? '' : 's'} of the system image that could not be unpacked.`);
   writeState({ os: osSpec, origin, arch: arch.docker, installed: new Date().toISOString().replace(/\.\d+Z$/, '+00:00') });
 }
 
@@ -83,7 +83,7 @@ async function unpack(archive: string, staging: string, osSpec: string): Promise
     return await extractTar(archive, staging);
   } catch (error) {
     if (error instanceof Fatal || /^E[A-Z]+$/.test((error as NodeJS.ErrnoException).code ?? '')) throw error;
-    throw new Fatal(`OS=${osSpec} is not a tar archive that can be unpacked (${net.reason(error)}).`);
+    throw new Fatal(`OS=${osSpec} could not be unpacked as a tar archive: ${net.reason(error)}`);
   }
 }
 

@@ -1,4 +1,4 @@
-// files written into the VPS; the same as the Python version's templates
+// files written into the VPS, identical to Python/ubuntuproot/templates
 const HEADER = '# UbuntuProot: overwritten at every start';
 const APT_HEADER = '// UbuntuProot: overwritten at every start';
 

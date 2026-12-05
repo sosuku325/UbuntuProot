@@ -61,7 +61,7 @@ export class PanelConsole {
     }
   }
 
-  // the panel sends whole lines and shows output line by line: no line editing, no pager
+  // the panel sends and shows whole lines: no line editing, no pager
   private async open(): Promise<Shell> {
     const argv = this.guest.interactiveShell(true);
     const env = { PAGER: 'cat' };

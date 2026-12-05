@@ -71,7 +71,7 @@ export class Guest {
         continue;
       }
       if (result.stdout.toString().trim() === 'ok') {
-        if (noSeccomp) warn('PRoot runs in compatibility mode (seccomp is unavailable here), which is slower.');
+        if (noSeccomp) warn('seccomp is unavailable here, so PRoot runs in a slower compatibility mode.');
         return;
       }
       const output = (result.stderr.length ? result.stderr : result.stdout).toString().trim();
@@ -123,11 +123,11 @@ export class Guest {
     try {
       fs.accessSync(script, fs.constants.X_OK);
     } catch {
-      warn('/etc/rc.local is not executable, so it was skipped (fix: chmod +x /etc/rc.local).');
+      warn('Skipped /etc/rc.local: it is not executable. Fix: chmod +x /etc/rc.local');
       return;
     }
     processes.spawn(this.command(['/bin/sh', '-c', `exec /etc/rc.local >>${RC_LOCAL_LOG} 2>&1`]), { env: this.environment(), stdio: 'ignore' });
-    say(`Started /etc/rc.local (output: ${RC_LOCAL_LOG}).`);
+    say(`Started /etc/rc.local; its output goes to ${RC_LOCAL_LOG}.`);
   }
 
   provision(): void {
@@ -142,7 +142,7 @@ export class Guest {
     this.addHostGroups();
     fs.mkdirSync(this.path('/var/log'), { recursive: true });
     if (isDirectory(this.path('/etc/apt'))) {
-      // retries as apt 2.3.2 and newer do by default; read first, so any other setting wins
+      // apt 2.3.2+'s default; read first, so any other setting wins
       this.writeFile('/etc/apt/apt.conf.d/00ubuntuproot', templates.aptDefaults());
       this.writeFile('/etc/apt/apt.conf.d/99ubuntuproot', templates.aptConf());
     }

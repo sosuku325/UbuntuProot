@@ -71,7 +71,7 @@ class WebTerminal:
                 return
             crashes = crashes + 1 if time.monotonic() - started < 60 else 1
             if crashes >= 5:
-                warn(f"The web terminal keeps stopping; giving up (details: {RUN_DIR / 'ttyd.log'}).")
+                warn(f"The web terminal keeps stopping; giving up. Details: {RUN_DIR / 'ttyd.log'}")
                 return
             warn("The web terminal stopped; restarting it.")
             self._stopping.wait(2 * crashes)

@@ -5,12 +5,11 @@ import path from 'node:path';
 import { warn } from './output.ts';
 import { DATA_DIR, RUN_DIR } from './paths.ts';
 
-// PRoot shows the host's /proc: these files replace the parts that tell the machine's size,
-// so tools such as free, top, htop and neofetch report the container's limits (like LXCFS does)
+// like LXCFS: files laid over the host's /proc, so free, top, htop and neofetch show the container's limits
 export const UPDATE_MS = 1000;
 export const LOAD_MS = 5000;
 const LOAD_DECAY = [60, 300, 900].map((period) => Math.exp(-LOAD_MS / 1000 / period));
-const HZ = 100; // /proc/stat counts in USER_HZ, which is 100 on every Linux system
+const HZ = 100; // USER_HZ, the unit of /proc/stat on every Linux system
 const MIB = 1048576;
 const CPU_DIR = '/sys/devices/system/cpu';
 const V1_STAT: Record<string, string> = {
@@ -83,7 +82,7 @@ export class CGroup {
   private v2Chain(lines: string[]): string[] {
     const entry = lines.find((line) => line.startsWith('0::'));
     if (entry === undefined || !fs.existsSync(path.join(this.mount, 'cgroup.controllers'))) return [];
-    // inside a cgroup namespace the mount is our own cgroup, otherwise ours lies below it
+    // in a cgroup namespace the mount is our cgroup; otherwise ours is below it
     const below = path.join(this.mount, entry.slice(3));
     const chain = [isDirectory(below) ? below : this.mount];
     while (chain[chain.length - 1] !== this.mount && chain[chain.length - 1].startsWith(`${this.mount}/`)) {
@@ -157,7 +156,7 @@ export class ResourceView {
     if (this.memory !== undefined) parts.push(`${Math.floor(this.memory / MIB)} MiB memory`);
     if (this.cpuLimited) {
       const quota = this.cgroup.cpuQuota();
-      parts.push(`${this.cpus} CPU${this.cpus === 1 ? '' : 's'}${quota !== undefined && quota < this.cpus ? ` (${Math.round(quota * 100)}%)` : ''}`);
+      parts.push(`${this.cpus} CPU${this.cpus === 1 ? '' : 's'}${quota !== undefined && quota < this.cpus ? ` at ${Math.round(quota * 100)}%` : ''}`);
     }
     return parts.join(', ');
   }
@@ -181,7 +180,7 @@ export class ResourceView {
       }
       this.update(true, true);
     } catch (error) {
-      warn(`The VPS shows the host's resources instead of its limits (${(error as Error).message}).`);
+      warn(`The VPS shows the host's resources instead of its limits: ${(error as Error).message}`);
       this.files = new Map();
       this.hostBinds = [];
       return;
@@ -299,7 +298,7 @@ export class ResourceView {
     fs.ftruncateSync(fd, data.length); // rewritten in place: top keeps the file open and reads it again
   }
 
-  // only the CPUs it may use, which is what glibc, lscpu and htop count; the rest is the host's
+  // glibc, lscpu and htop count the CPUs listed here: only the usable ones
   private cpuDirectory(): void {
     const folder = path.join(this.folder ?? '', 'cpu');
     fs.rmSync(folder, { recursive: true, force: true }); // may be left from a start with other limits

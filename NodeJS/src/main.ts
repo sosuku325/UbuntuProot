@@ -4,7 +4,7 @@ import { PROJECT_URL } from './project.ts';
 
 async function main(): Promise<number> {
   if (process.platform !== 'linux') {
-    process.stderr.write('UbuntuProot runs on Linux only (for example a Pterodactyl Node.js server).\n');
+    process.stderr.write('UbuntuProot runs on Linux only.\n');
     return 1;
   }
   try {

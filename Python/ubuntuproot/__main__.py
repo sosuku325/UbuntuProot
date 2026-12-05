@@ -3,7 +3,7 @@ import sys
 
 def main() -> int:
     if sys.platform != "linux":
-        print("UbuntuProot runs on Linux only (for example a Pterodactyl Python server).", file=sys.stderr)
+        print("UbuntuProot runs on Linux only.", file=sys.stderr)
         return 1
     from . import bootstrap
     from .output import Fatal, error

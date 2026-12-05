@@ -31,4 +31,4 @@ def detect() -> Arch:
     for arch in ARCHES:
         if arch.machine == machine:
             return arch
-    raise Fatal(f"This CPU ({machine}) is not supported: there is no PRoot build for it.")
+    raise Fatal(f"This CPU is not supported: there is no PRoot build for {machine}.")

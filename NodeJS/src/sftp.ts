@@ -144,7 +144,7 @@ function asRoot(id: number, own: number | undefined): number {
   return id === own ? 0 : id; // files belong to the host user, which is root inside the VPS
 }
 
-// the same "ls -l" line the Python version (paramiko) produces
+// the same "ls -l" line as paramiko's
 function longname(name: string, stat: fs.Stats): string {
   const attrs = attributes(stat);
   const date = new Date(attrs.mtime * 1000);

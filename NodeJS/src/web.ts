@@ -63,7 +63,7 @@ export class WebTerminal {
       if (this.stopping) return;
       crashes = Date.now() - started < 60_000 ? crashes + 1 : 1;
       if (crashes >= 5) {
-        warn(`The web terminal keeps stopping; giving up (details: ${path.join(RUN_DIR, 'ttyd.log')}).`);
+        warn(`The web terminal keeps stopping; giving up. Details: ${path.join(RUN_DIR, 'ttyd.log')}`);
         return;
       }
       warn('The web terminal stopped; restarting it.');

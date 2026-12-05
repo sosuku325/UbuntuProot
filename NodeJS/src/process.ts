@@ -13,7 +13,7 @@ export class Processes {
   }
 
   spawn(argv: readonly string[], options: SpawnOptions): ChildProcess {
-    // own session, so the panel's stop signal (sent to our process group) doesn't reach them
+    // own session: the panel's stop signal to our process group must not reach them
     const child = spawn(argv[0], argv.slice(1), { ...options, detached: true });
     this.running.add(child);
     const forget = (): void => void this.running.delete(child);
@@ -40,7 +40,7 @@ export interface GuestRun {
   readonly child: ChildProcess;
   readonly stdout: Readable;
   readonly stderr: Readable;
-  readonly status: Promise<number>; // the command's own exit status, even while background jobs keep PRoot running
+  readonly status: Promise<number>; // the command's own exit status: PRoot runs on while background jobs do
 }
 
 export function runInGuest(guest: Guest, processes: Processes, argv: readonly string[], env: Record<string, string> = {}): GuestRun {

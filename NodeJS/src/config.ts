@@ -18,19 +18,19 @@ export interface Config {
 
 export function loadConfig(file: string): Config {
   if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile()) {
-    throw new Fatal(`${file} not found. Create it with OS=, HOSTNAME= and PASSWORD= (see the README).`);
+    throw new Fatal(`${file} not found. Create it with OS=, HOSTNAME= and PASSWORD=.`);
   }
   const env = readEnvFile(file);
   for (const key of [...env.keys()].filter((key) => !KEYS.includes(key)).sort()) {
     const guess = closestKey(key);
-    warn(`.env: unknown setting ${key}${guess ? ` (did you mean ${guess}?)` : ''}`);
+    warn(`.env: unknown setting ${key}${guess ? `. Did you mean ${guess}?` : ''}`);
   }
 
   const problems: string[] = [];
   const os = env.get('OS') ?? '';
-  if (!os) problems.push('OS is empty (example: OS=ubuntu:24.04)');
+  if (!os) problems.push('OS is empty. Example: OS=ubuntu:24.04');
   const hostname = env.get('HOSTNAME') ?? '';
-  if (!HOSTNAME.test(hostname)) problems.push('HOSTNAME must be a valid host name (example: HOSTNAME=myvps)');
+  if (!HOSTNAME.test(hostname)) problems.push('HOSTNAME must be a valid host name. Example: HOSTNAME=myvps');
   const password = env.get('PASSWORD') ?? '';
   if (!password) problems.push('PASSWORD is empty');
   const portText = env.get('PORT') || process.env.SERVER_PORT || ''; // SERVER_PORT is set by Pterodactyl

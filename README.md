@@ -75,17 +75,16 @@ at any time.
 4. Start the server. The first start downloads everything (usually under a minute):
 
    ```text
-   [vps] Installing Python packages (paramiko)…
+   [vps] Installing paramiko…
    [vps] Downloading PRoot…
    [vps] Downloading ubuntu:24.04 (amd64, 30 MB)…
-   [vps] Downloading ttyd (web terminal)…
-   [vps] Inside the VPS, free, top and similar tools show its limits: 256 MiB memory, 1 CPU (20%).
+   [vps] Downloading ttyd…
+   [vps] Inside the VPS, free, top and similar tools show its limits: 256 MiB memory, 1 CPU at 20%.
    [vps] Ready: Ubuntu 24.04.5 LTS. SSH/SFTP: ssh root@203.0.113.10 -p 25565  Web: http://203.0.113.10:25565
    [vps] This console is a root shell of the VPS: type commands here.
    ```
 
-   The Node.js version needs no Python packages, so it skips the first line, and it shows
-   `Downloading ttyd (terminal)…`, because it also runs SSH sessions under ttyd.
+   The Node.js version skips the first line.
 5. Connect with `ssh root@<address> -p <port>`, open `http://<address>:<port>` in a browser, or
    type commands straight into the panel console.
 

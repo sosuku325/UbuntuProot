@@ -13,12 +13,11 @@ from pathlib import Path
 from .output import warn
 from .paths import DATA_DIR, RUN_DIR
 
-# PRoot shows the host's /proc: these files replace the parts that tell the machine's size,
-# so tools such as free, top, htop and neofetch report the container's limits (like LXCFS does)
+# like LXCFS: files laid over the host's /proc, so free, top, htop and neofetch show the container's limits
 UPDATE_SECONDS = 1.0
 LOAD_SECONDS = 5.0
 _LOAD_DECAY = tuple(math.exp(-LOAD_SECONDS / period) for period in (60, 300, 900))
-_HZ = 100  # /proc/stat counts in USER_HZ, which is 100 on every Linux system
+_HZ = 100  # USER_HZ, the unit of /proc/stat on every Linux system
 _CPU_DIR = "/sys/devices/system/cpu"
 _V1_STAT = {"total_rss": "anon", "total_cache": "file", "total_shmem": "shmem", "total_mapped_file": "file_mapped",
             "total_active_anon": "active_anon", "total_inactive_anon": "inactive_anon",
@@ -88,7 +87,7 @@ class CGroup:
         path = next((line[3:] for line in lines if line.startswith("0::")), None)
         if path is None or not (self.mount / "cgroup.controllers").exists():
             return []
-        # inside a cgroup namespace the mount is our own cgroup, otherwise ours lies below it
+        # in a cgroup namespace the mount is our cgroup; otherwise ours is below it
         folder = self.mount.joinpath(*[part for part in path.split("/") if part])
         folder = folder if folder.is_dir() else self.mount
         chain = [folder]
@@ -150,7 +149,7 @@ class ResourceView:
         if self.cpu_limited:
             quota = self.cgroup.cpu_quota()
             parts.append(f"{self.cpus} CPU" + ("" if self.cpus == 1 else "s")
-                         + (f" ({quota * 100:.0f}%)" if quota is not None and quota < self.cpus else ""))
+                         + (f" at {quota * 100:.0f}%" if quota is not None and quota < self.cpus else ""))
         return ", ".join(parts)
 
     def binds(self) -> list:
@@ -170,7 +169,7 @@ class ResourceView:
                 self._cpu_directory()
             self._update(sample_load=True, raise_errors=True)
         except Exception as exc:  # only a view: never stop the VPS for it
-            warn(f"The VPS shows the host's resources instead of its limits ({exc}).")
+            warn(f"The VPS shows the host's resources instead of its limits: {exc}")
             self.files = {}
             self._host_binds = []
             return
@@ -284,7 +283,7 @@ class ResourceView:
         self._load = [load * decay + active * (1 - decay) for load, decay in zip(self._load, _LOAD_DECAY)]
         self._tasks = (running, blocked, tasks)
 
-    # only the CPUs it may use, which is what glibc, lscpu and htop count; the rest is the host's
+    # glibc, lscpu and htop count the CPUs listed here: only the usable ones
     def _cpu_directory(self) -> None:
         folder = self.folder / "cpu"
         shutil.rmtree(str(folder), ignore_errors=True)  # may be left from a start with other limits

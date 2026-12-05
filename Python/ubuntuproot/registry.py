@@ -46,7 +46,7 @@ class ImageRef:
         if registry == "docker.io" and "/" not in repository:
             repository = "library/" + repository
         if not tag or not re.fullmatch(r"[a-z0-9][a-z0-9._/-]*", repository):
-            raise Fatal(f"OS={text} is not a valid image name (examples: ubuntu:24.04, debian:13, alpine).")
+            raise Fatal(f"OS={text} is not a valid image name. Examples: ubuntu:24.04, debian:13, alpine")
         return cls(registry, repository, tag)
 
     def __str__(self) -> str:
@@ -128,7 +128,7 @@ def pull(ref: ImageRef, arch: Arch, root: Path) -> tuple:
             return f"{host}/{ref.repository}@{digest}", skipped
         except urllib.error.HTTPError as exc:
             if exc.code in (401, 403, 404):
-                raise Fatal(f"Image {ref} was not found (or it is private). Check OS= in .env.") from None
+                raise Fatal(f"Image {ref} was not found or is private. Check OS= in .env.") from None
             problems.append(f"{host}: {net.reason(exc)}")
         except (OSError, ValueError, KeyError, tarfile.TarError) as exc:
             problems.append(f"{host}: {net.reason(exc)}")
@@ -149,7 +149,7 @@ def _platform_manifest(registry: Registry, ref: ImageRef, arch: Arch) -> tuple:
         if not candidates:
             available = sorted({entry.get("platform", {}).get("architecture", "?") for entry in manifest["manifests"]}
                                - {"unknown"})
-            raise Fatal(f"{ref} has no build for this CPU ({arch.docker}); it has: {', '.join(available)}.")
+            raise Fatal(f"{ref} has no build for this CPU, {arch.docker}; it has: {', '.join(available)}.")
         return registry.manifest((exact or candidates)[0]["digest"])
     if manifest.get("schemaVersion") == 1:
         built_for = manifest.get("architecture")

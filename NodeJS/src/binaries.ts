@@ -37,7 +37,7 @@ export async function ensureTtyd(arch: Arch): Promise<string | undefined> {
     warn(`There is no ttyd build for this CPU. ${consequence}`);
     return undefined;
   }
-  say('Downloading ttyd (terminal)…');
+  say('Downloading ttyd…');
   try {
     await install(file, [['github.com/tsl0922', (dest) => downloadRelease(TTYD_RELEASE, `ttyd.${arch.ttyd}`, dest)]]);
     return file;

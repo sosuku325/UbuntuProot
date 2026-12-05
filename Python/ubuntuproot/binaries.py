@@ -39,7 +39,7 @@ def ensure_ttyd(arch: Arch) -> Path | None:
     if not arch.ttyd:
         warn("There is no web terminal build for this CPU; use SSH or the console.")
         return None
-    say("Downloading ttyd (web terminal)…")
+    say("Downloading ttyd…")
     asset = "ttyd." + arch.ttyd
     try:
         _install(path, [("github.com/tsl0922", lambda dest: _download_release(TTYD_RELEASE, asset, dest))])

@@ -37,7 +37,7 @@ class Processes:
         self._lock = threading.Lock()
 
     def spawn(self, argv: list, **options) -> subprocess.Popen:
-        # own session, so the panel's stop signal (sent to our process group) doesn't reach them
+        # own session: the panel's stop signal to our process group must not reach them
         process = subprocess.Popen(argv, start_new_session=True, **options)
         with self._lock:
             self._running.add(process)
@@ -69,7 +69,7 @@ class Processes:
 class GuestProcess:
     def __init__(self, guest: Guest, processes: Processes, argv: list,
                  term: str = "dumb", size: tuple | None = None, extra_env: dict | None = None):
-        # PRoot keeps running while background jobs do, so the command reports its own exit status
+        # the command's own exit status: PRoot runs on while background jobs do
         status_read, status_write = os.pipe()
         wrapper = ["/bin/sh", "-c", '"$@" 3>&-; s=$?; echo $s >&3; exit $s', "sh", *argv]
         launch = [sys.executable, "-I", "-S", "-c", _LAUNCHER, str(status_write), *guest.command(wrapper)]
@@ -115,7 +115,7 @@ class GuestProcess:
                 self.proc.stdin.close()
 
     def hang_up(self) -> None:
-        # PRoot leads the session and ignores SIGHUP, so hang up the shell and its foreground job directly
+        # PRoot ignores SIGHUP: hang up the shell and its foreground job directly
         if self.pty:
             with contextlib.suppress(OSError):
                 os.killpg(os.tcgetpgrp(self.stdout), signal.SIGHUP)

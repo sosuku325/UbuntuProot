@@ -8,7 +8,7 @@ import { sleep } from './net.ts';
 import { socketPath } from './paths.ts';
 import { children, foregroundGroup, kill, type Processes } from './process.ts';
 
-// Node.js has no terminals of its own: each session runs under its own ttyd, reached over a private socket
+// Node.js can't create terminals: each session runs under its own ttyd, over a private socket
 const OUTPUT = 0x30;
 const INPUT = '0';
 const RESIZE = '1';
@@ -25,7 +25,7 @@ export async function openPty(ttyd: string, guest: Guest, processes: Processes, 
   const name = `pty-${randomBytes(6).toString('hex')}`;
   const file = socketPath(name);
   const nonce = randomBytes(8).toString('hex');
-  // the exit status travels in the output, as ttyd passes no other channel to the command
+  // the exit status travels in the output: ttyd gives the command no other channel
   const wrapper = ['/bin/sh', '-c', `"$@"; s=$?; printf '\\033]5379;${nonce};%d\\007' "$s"; exit "$s"`, 'sh', ...argv];
   const child = processes.spawn(
     [ttyd, '--once', '--writable', '--interface', file, '--terminal-type', options.term, '--', ...guest.command(wrapper)],
@@ -84,7 +84,7 @@ export class PtySession {
   }
 
   hangUp(): void {
-    // PRoot leads the session and ignores SIGHUP, so hang up the shell and its foreground job directly
+    // PRoot ignores SIGHUP: hang up the shell and its foreground job directly
     for (const proot of children(this.ttyd.pid)) {
       for (const wrapper of children(proot)) {
         for (const shell of children(wrapper)) {

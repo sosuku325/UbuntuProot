@@ -28,6 +28,6 @@ export function detect(): Arch {
     .toLowerCase();
   const machine = ALIASES[raw] ?? raw;
   const arch = ARCHES.find((candidate) => candidate.machine === machine);
-  if (!arch) throw new Fatal(`This CPU (${machine}) is not supported: there is no PRoot build for it.`);
+  if (!arch) throw new Fatal(`This CPU is not supported: there is no PRoot build for ${machine}.`);
   return arch;
 }

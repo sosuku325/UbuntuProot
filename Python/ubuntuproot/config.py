@@ -28,20 +28,20 @@ class Config:
     @classmethod
     def load(cls, path: Path, quiet: bool = False) -> Config:
         if not path.is_file():
-            raise Fatal(f"{path} not found. Create it with OS=, HOSTNAME= and PASSWORD= (see the README).")
+            raise Fatal(f"{path} not found. Create it with OS=, HOSTNAME= and PASSWORD=.")
         env = read_env_file(path)
         unknown = [] if quiet else sorted(set(env) - set(KEYS))
         for key in unknown:
             guess = difflib.get_close_matches(key, KEYS, n=1)
-            warn(f".env: unknown setting {key}" + (f" (did you mean {guess[0]}?)" if guess else ""))
+            warn(f".env: unknown setting {key}" + (f". Did you mean {guess[0]}?" if guess else ""))
 
         problems = []
         os_spec = env.get("OS", "")
         if not os_spec:
-            problems.append("OS is empty (example: OS=ubuntu:24.04)")
+            problems.append("OS is empty. Example: OS=ubuntu:24.04")
         hostname = env.get("HOSTNAME", "")
         if not _HOSTNAME.fullmatch(hostname):
-            problems.append("HOSTNAME must be a valid host name (example: HOSTNAME=myvps)")
+            problems.append("HOSTNAME must be a valid host name. Example: HOSTNAME=myvps")
         password = env.get("PASSWORD", "")
         if not password:
             problems.append("PASSWORD is empty")

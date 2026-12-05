@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 
 _PACKAGE_DIR = Path(__file__).resolve().parent
-# the folder holding UbuntuProot.pyz, or holding ubuntuproot/ when run from source
+# where UbuntuProot.pyz is, or Python/ when run from source
 BASE_DIR = _PACKAGE_DIR.parent.parent if _PACKAGE_DIR.parent.is_file() else _PACKAGE_DIR.parent
 
 ENV_FILE = BASE_DIR / ".env"

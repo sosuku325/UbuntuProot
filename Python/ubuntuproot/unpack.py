@@ -48,7 +48,7 @@ def extract_tar(archive: Path, root: Path, whiteouts: bool = False) -> int:
     return skipped
 
 
-# not TarFile.extract: it follows links, and a missing link target makes it skip the rest of a stream
+# not TarFile.extract: it follows links, and a missing link target ends a stream
 def _unpack_entry(tar: tarfile.TarFile, member: tarfile.TarInfo, root: Path, target: str) -> None:
     os.makedirs(os.path.dirname(target), exist_ok=True)
     if member.issym():

@@ -50,7 +50,7 @@ class PanelConsole:
     def _shell_loop(self) -> None:
         while not self._stopping.is_set():
             columns, rows = shutil.get_terminal_size((80, 24))
-            try:  # the panel sends whole lines and shows output line by line: no line editing, no pager
+            try:  # the panel sends and shows whole lines: no line editing, no pager
                 session = GuestProcess(self.guest, self.processes, self.guest.interactive_shell(line_mode=True),
                                        size=(columns, rows), extra_env={"PAGER": "cat"})
             except OSError as exc:

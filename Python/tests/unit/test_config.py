@@ -72,7 +72,7 @@ class ConfigLoadTest(unittest.TestCase):
 
     def test_typos_and_short_passwords_are_warned_about(self):
         _, warnings = self.load("OS=alpine\nHOSTNAME=box\nHOSTNAM=x\nPASSWORD=short\nPORT=1\n")
-        self.assertIn(".env: unknown setting HOSTNAM (did you mean HOSTNAME?)", warnings)
+        self.assertIn(".env: unknown setting HOSTNAM. Did you mean HOSTNAME?", warnings)
         self.assertTrue(any("shorter than 8" in warning for warning in warnings))
 
     def test_warnings_are_not_repeated_after_a_restart(self):
