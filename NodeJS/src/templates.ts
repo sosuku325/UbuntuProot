@@ -1,5 +1,6 @@
 // files written into the VPS; the same as the Python version's templates
 const HEADER = '# UbuntuProot: overwritten at every start';
+const APT_HEADER = '// UbuntuProot: overwritten at every start';
 
 export function bashrc(short: string, full: string): string {
   return lines(
@@ -40,8 +41,12 @@ export function hostname(full: string): string {
   );
 }
 
+export function aptDefaults(): string {
+  return lines(APT_HEADER, 'Acquire::Retries "3";');
+}
+
 export function aptConf(): string {
-  return lines('// UbuntuProot: overwritten at every start', 'APT::Sandbox::User "root";');
+  return lines(APT_HEADER, 'APT::Sandbox::User "root";');
 }
 
 function lines(...content: string[]): string {

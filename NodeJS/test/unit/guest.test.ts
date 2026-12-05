@@ -43,6 +43,7 @@ it('applies the settings, and keeps doing so on every start', () => {
   assert.ok(read('usr/local/bin/hostname').includes("name='my.box'"));
   assert.equal(fs.statSync(path.join(root, 'usr/local/bin/hostname')).mode & 0o111, 0o111);
   assert.ok(read('etc/apt/apt.conf.d/99ubuntuproot').includes('APT::Sandbox::User "root";'));
+  assert.ok(read('etc/apt/apt.conf.d/00ubuntuproot').includes('Acquire::Retries "3";'));
   assert.ok(read('etc/group').includes(`:x:${process.getgid?.()}:`));
 });
 
@@ -51,6 +52,7 @@ it('writes the same files as the Python version', { skip: !fs.existsSync(PYTHON_
   assert.equal(templates.bashrc('my', 'my.box'), python('bashrc'));
   assert.equal(templates.shrc('my', 'my.box'), python('shrc'));
   assert.equal(templates.hostname('my.box'), python('hostname'));
+  assert.equal(templates.aptDefaults(), python('apt-defaults.conf'));
   assert.equal(templates.aptConf(), python('apt.conf'));
 });
 

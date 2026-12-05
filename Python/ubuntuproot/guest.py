@@ -143,6 +143,8 @@ class Guest:
         self._add_host_groups()
         self.path("/var/log").mkdir(parents=True, exist_ok=True)
         if self.path("/etc/apt").is_dir():
+            # retries as apt 2.3.2 and newer do by default; read first, so any other setting wins
+            self.write_file("/etc/apt/apt.conf.d/00ubuntuproot", _template("apt-defaults.conf"))
             self.write_file("/etc/apt/apt.conf.d/99ubuntuproot", _template("apt.conf"))
         self._configure_pacman()
         self._clean_up_v2()

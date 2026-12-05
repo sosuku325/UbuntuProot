@@ -141,7 +141,11 @@ export class Guest {
     this.writeFile('/usr/local/bin/hostname', templates.hostname(full), 0o755);
     this.addHostGroups();
     fs.mkdirSync(this.path('/var/log'), { recursive: true });
-    if (isDirectory(this.path('/etc/apt'))) this.writeFile('/etc/apt/apt.conf.d/99ubuntuproot', templates.aptConf());
+    if (isDirectory(this.path('/etc/apt'))) {
+      // retries as apt 2.3.2 and newer do by default; read first, so any other setting wins
+      this.writeFile('/etc/apt/apt.conf.d/00ubuntuproot', templates.aptDefaults());
+      this.writeFile('/etc/apt/apt.conf.d/99ubuntuproot', templates.aptConf());
+    }
     this.configurePacman();
     this.cleanUpV2();
   }

@@ -48,6 +48,7 @@ class GuestTest(unittest.TestCase):
         self.assertIn("name='my.box'", self.read("usr/local/bin/hostname"))
         self.assertTrue(os.access(self.root / "usr/local/bin/hostname", os.X_OK))
         self.assertIn('APT::Sandbox::User "root";', self.read("etc/apt/apt.conf.d/99ubuntuproot"))
+        self.assertIn('Acquire::Retries "3";', self.read("etc/apt/apt.conf.d/00ubuntuproot"))
         self.assertIn(f":x:{os.getgid()}:", self.read("etc/group"))
 
     def test_write_file_replaces_a_symlink_instead_of_following_it(self):

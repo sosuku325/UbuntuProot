@@ -33,7 +33,8 @@ at any time.
   container image works: `ubuntu:26.04` … `ubuntu:12.04`, `debian:13` … `debian:8`, `alpine`,
   `archlinux`, `fedora`, `rockylinux`, `almalinux`, `centos`, `opensuse/leap`, `kalilinux/kali-rolling`, …
 - **Old releases stay installable.** End-of-life Debian, Ubuntu and CentOS releases are switched
-  to their archive mirrors automatically, so `apt` / `yum` keep working.
+  to their archive mirrors automatically, so `apt` / `yum` keep working. On older releases `apt`
+  also retries failed downloads, as newer ones do by default.
 - **Everything is downloaded for you:** PRoot, the terminal server (ttyd) and the OS, plus paramiko
   for the Python version (the Node.js version needs nothing else). Downloads are checked against
   published SHA-256 checksums where the source provides them, and fall back to mirrors.

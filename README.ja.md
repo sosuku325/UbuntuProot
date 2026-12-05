@@ -31,7 +31,8 @@ UbuntuProot は、[Pterodactyl](https://pterodactyl.io/) の Python サーバー
   `ubuntu:26.04` 〜 `ubuntu:12.04`、`debian:13` 〜 `debian:8`、`alpine`、`archlinux`、`fedora`、`rockylinux`、`almalinux`、
   `centos`、`opensuse/leap`、`kalilinux/kali-rolling` など。
 - **サポートが終了した古いリリースでもパッケージを入れられる。** Debian・Ubuntu・CentOS の EOL リリースは
-  アーカイブミラーへ自動で切り替えるので、`apt` や `yum` がそのまま使えます。
+  アーカイブミラーへ自動で切り替えるので、`apt` や `yum` がそのまま使えます。古いリリースでも、
+  新しいリリースと同じく `apt` が失敗したダウンロードをやり直します。
 - **必要なものは全部自動でダウンロード。** PRoot、ターミナルサーバー（ttyd）、OS、Python 版ではさらに paramiko
   （Node.js 版は他に何も要りません）。配布元が SHA-256 チェックサムを公開しているものは照合し、失敗したらミラーに切り替えます。
 - **設定は `.env` だけ。** プログラムを編集する必要はありません。
