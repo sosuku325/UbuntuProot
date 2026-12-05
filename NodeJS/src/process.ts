@@ -22,7 +22,8 @@ export class Processes {
   }
 
   async stopAll(grace = 3000): Promise<void> { // PRoot ignores SIGTERM: signal what it traces
-    const tracers = new Set(pids().filter((pid) => executable(pid) === this.tracer));
+    // also when vps/bin/proot was deleted meanwhile, to be updated
+    const tracers = new Set(pids().filter((pid) => [this.tracer, `${this.tracer} (deleted)`].includes(executable(pid))));
     for (const signal of ['SIGTERM', 'SIGKILL'] as const) {
       const victims = pids().filter((pid) => tracers.has(tracerOf(pid)));
       for (const pid of victims) kill(pid, signal);

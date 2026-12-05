@@ -48,7 +48,8 @@ class Processes:
             self._running = {process for process in self._running if process.poll() is None}
 
     def stop_all(self, grace: float = 3.0) -> None:  # PRoot ignores SIGTERM: signal what it traces
-        tracers = {pid for pid in _pids() if _executable(pid) == self._proot}
+        # also when vps/bin/proot was deleted meanwhile, to be updated
+        tracers = {pid for pid in _pids() if _executable(pid) in (self._proot, self._proot + " (deleted)")}
         for number in (signal.SIGTERM, signal.SIGKILL):
             victims = [pid for pid in _pids() if _tracer(pid) in tracers]
             for pid in victims:
