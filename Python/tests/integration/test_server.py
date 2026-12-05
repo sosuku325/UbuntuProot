@@ -4,6 +4,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -11,8 +12,8 @@ import time
 import unittest
 from pathlib import Path
 
-from harness import (HOSTNAME, PACKAGE_CHECK, PASSWORD, SSH_OPTIONS, WORK_DIR, Server, free_port, pids_of,
-                     requires_linux_tools, run, running_from, ssh_key, traced)
+from harness import (HOSTNAME, PACKAGE_CHECK, PASSWORD, SSH_OPTIONS, WORK_DIR, Server, free_port, memory_limit,
+                     pids_of, requires_linux_tools, run, running_from, ssh_key, traced)
 from ubuntuproot.unpack import remove, resolve_in_root
 
 OS = os.environ.get("UBUNTUPROOT_TEST_OS", "ubuntu:24.04")
@@ -186,6 +187,15 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(self.server.wait_for("starting a new one", 10, since))
         self.server.console("echo again-$((1+1))")
         self.assertTrue(self.server.wait_for("again-2", 10, since))
+
+    def test_resource_view(self):
+        limit = memory_limit()
+        if limit is None:
+            self.skipTest("not running under a memory limit (run inside systemd-run -p MemoryMax=...)")
+        result = run(f"{self.ssh} 'cat /proc/meminfo; top -bn1 | head -5'")
+        total = int(re.search(r"^MemTotal:\s+(\d+) kB", result.stdout, re.M).group(1))
+        self.assertEqual(total, limit // 1024)
+        self.assertIn(f"{limit / 1048576:.1f} total", result.stdout)
 
     def test_package_manager(self):
         result = run(f"{self.ssh} sh -s", data=PACKAGE_CHECK, timeout=1200)

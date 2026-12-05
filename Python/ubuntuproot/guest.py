@@ -19,6 +19,7 @@ from .unpack import resolve_in_root
 
 if TYPE_CHECKING:
     from .process import Processes
+    from .resources import ResourceView
 
 GUEST_HOME = "/root"
 GUEST_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
@@ -29,10 +30,11 @@ RC_LOCAL_BOILERPLATE = ("exit 0", "touch /var/lock/subsys/local")
 
 
 class Guest:
-    def __init__(self, proot: Path, config: Config, root: Path = ROOTFS_DIR):
+    def __init__(self, proot: Path, config: Config, root: Path = ROOTFS_DIR, view: ResourceView | None = None):
         self.proot = proot
         self.root = root
         self.config = config
+        self.view = view
         self.no_seccomp = False
         self.shell = self._root_shell()
 
@@ -41,7 +43,7 @@ class Guest:
 
     def command(self, argv: list) -> list:
         return [str(self.proot), "--root-id", "--verbose=-1", f"--rootfs={self.root}", f"--cwd={GUEST_HOME}",
-                "--bind=/dev", "--bind=/proc", "--bind=/sys", *argv]
+                "--bind=/dev", "--bind=/proc", "--bind=/sys", *(self.view.binds() if self.view else ()), *argv]
 
     def environment(self, term: str = "dumb") -> dict:
         env = {"HOME": GUEST_HOME, "USER": "root", "LOGNAME": "root", "SHELL": self.shell, "TERM": term,
@@ -49,6 +51,8 @@ class Guest:
                "PROOT_TMP_DIR": str(RUN_DIR)}
         if self.no_seccomp:
             env["PROOT_NO_SECCOMP"] = "1"
+        if self.view:
+            env.update(self.view.environment())
         return env
 
     def interactive_shell(self, line_mode: bool = False) -> list:

@@ -15,6 +15,7 @@ from .guest import Guest
 from .output import Fatal, error, say
 from .paths import RUN_DIR
 from .process import Processes
+from .resources import ResourceView
 from .ssh import SSHServer
 from .web import WebTerminal
 
@@ -39,7 +40,9 @@ def run(config: Config) -> int:
     cpu = arch.detect()
     proot = binaries.ensure_proot(cpu)
     rootfs.ensure(config, cpu)
-    guest = Guest(proot, config)
+    view = ResourceView()
+    view.start()
+    guest = Guest(proot, config, view=view)
     guest.probe()
     guest.provision()
     repos.repair(guest)
@@ -58,6 +61,8 @@ def run(config: Config) -> int:
     gateway.start()
 
     address = _display_address()
+    if view.files:
+        say(f"Inside the VPS, free, top and similar tools show its limits: {view.summary()}.")
     say(f"Ready: {guest.pretty_name()}. SSH/SFTP: ssh root@{address} -p {config.port}"
         + (f"  Web: http://{address}:{config.port}" if web else ""))
     guest.start_rc_local(processes)

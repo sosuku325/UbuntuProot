@@ -152,6 +152,15 @@ def run(command: str, data: str | None = None, timeout: float = 120, env: dict |
     return subprocess.run(command, shell=True, input=data, capture_output=True, text=True, timeout=timeout, env=env)
 
 
+def memory_limit() -> int | None:
+    try:
+        path = Path("/proc/self/cgroup").read_text().split("::", 1)[1].strip().lstrip("/")
+        text = Path("/sys/fs/cgroup", path, "memory.max").read_text().strip()
+    except (OSError, IndexError):
+        return None
+    return int(text) if text.isdigit() else None
+
+
 def free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
