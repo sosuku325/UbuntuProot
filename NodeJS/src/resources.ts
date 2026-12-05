@@ -120,7 +120,7 @@ export class ResourceView {
   readonly memory: number | undefined;
   readonly cpuLimited: boolean;
   readonly started: number;
-  readonly folder: string | undefined;
+  folder: string | undefined;
   files = new Map<string, string>(); // guest path -> file name in the folder
   private readonly fds = new Map<string, number>();
   private warned = false;
@@ -145,7 +145,7 @@ export class ResourceView {
       if (cgroup.cpuTime()) this.files.set('/proc/stat', 'stat');
     }
     if (this.files.size) this.files.set('/proc/loadavg', 'loadavg');
-    this.folder = this.files.size ? folder ?? viewFolder() : folder;
+    this.folder = folder;
   }
 
   summary(): string {
@@ -169,6 +169,7 @@ export class ResourceView {
   start(): void {
     if (!this.files.size) return;
     try {
+      this.folder ??= viewFolder();
       if (this.cpuLimited) {
         this.write('cpuinfo', this.cpuinfo());
         this.write('online', this.cpus === 1 ? '0\n' : `0-${this.cpus - 1}\n`);

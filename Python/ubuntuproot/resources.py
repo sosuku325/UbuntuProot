@@ -114,6 +114,7 @@ class ResourceView:
     def __init__(self, cgroup: CGroup | None = None, proc: Path = Path("/proc"), folder: Path | None = None):
         self.cgroup = cgroup or CGroup()
         self.proc = proc
+        self.folder = folder
         allowed = sorted(os.sched_getaffinity(0))
         quota = self.cgroup.cpu_quota()
         self.cpus = max(1, min(len(allowed), math.ceil(quota))) if quota else len(allowed)
@@ -136,7 +137,6 @@ class ResourceView:
                 self.files["/proc/stat"] = "stat"
         if self.files:
             self.files["/proc/loadavg"] = "loadavg"
-        self.folder = (folder or _folder()) if self.files else folder
 
     def summary(self) -> str:
         parts = []
@@ -158,6 +158,7 @@ class ResourceView:
         if not self.files:
             return
         try:
+            self.folder = self.folder or _folder()
             if self.cpu_limited:
                 self._write("cpuinfo", self.cpuinfo())
                 self._write("online", "0\n" if self.cpus == 1 else f"0-{self.cpus - 1}\n")
