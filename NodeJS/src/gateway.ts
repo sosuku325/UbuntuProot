@@ -65,6 +65,7 @@ export class Gateway {
             resolve();
           });
         });
+        this.server.on('error', (error) => warn(`Connection error: ${error.message}`));
         return;
       } catch (error) {
         problem = error as NodeJS.ErrnoException;

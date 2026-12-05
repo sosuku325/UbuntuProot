@@ -60,12 +60,14 @@ class Gateway:
         self.web = web
         self.guard = guard
         self._slots = threading.BoundedSemaphore(MAX_CONNECTIONS)
+        self._stopped = threading.Event()
         self._listener = _listen(port)
 
     def start(self) -> None:
         threading.Thread(target=self._accept_loop, daemon=True).start()
 
     def stop(self) -> None:
+        self._stopped.set()
         with contextlib.suppress(OSError):
             self._listener.shutdown(socket.SHUT_RDWR)  # wakes up accept()
         with contextlib.suppress(OSError):
@@ -76,7 +78,10 @@ class Gateway:
             try:
                 connection, address = self._listener.accept()
             except OSError:
-                return
+                if self._stopped.is_set():
+                    return
+                time.sleep(0.1)  # for example too many open files: try again
+                continue
             ip = address[0][7:] if address[0].startswith("::ffff:") else address[0]
             if self.guard.is_banned(ip) or not self._slots.acquire(blocking=False):
                 connection.close()
