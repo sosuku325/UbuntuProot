@@ -173,8 +173,7 @@ export class ResourceView {
         this.write('cpuinfo', this.cpuinfo());
         this.write('online', this.cpus === 1 ? '0\n' : `0-${this.cpus - 1}\n`);
       }
-      this.sampleLoad();
-      this.update(true);
+      this.update(true, true);
     } catch (error) {
       warn(`The VPS shows the host's resources instead of its limits (${(error as Error).message}).`);
       this.files = new Map();
@@ -182,11 +181,9 @@ export class ResourceView {
     }
     let nextLoad = Date.now() + LOAD_MS;
     setInterval(() => {
-      if (Date.now() >= nextLoad) {
-        nextLoad += LOAD_MS;
-        this.sampleLoad();
-      }
-      this.update();
+      const sample = Date.now() >= nextLoad;
+      if (sample) nextLoad += LOAD_MS;
+      this.update(sample);
     }, UPDATE_MS).unref();
   }
 
@@ -294,8 +291,9 @@ export class ResourceView {
     fs.ftruncateSync(fd, data.length); // rewritten in place: top keeps the file open and reads it again
   }
 
-  private update(throwErrors = false): void {
+  private update(sampleLoad: boolean, throwErrors = false): void {
     try {
+      if (sampleLoad) this.sampleLoad();
       const names = new Set(this.files.values());
       if (names.has('meminfo')) this.write('meminfo', this.meminfo());
       if (names.has('stat')) this.write('stat', this.stat());

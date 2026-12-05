@@ -161,8 +161,7 @@ class ResourceView:
             if self.cpu_limited:
                 self._write("cpuinfo", self.cpuinfo())
                 self._write("online", "0\n" if self.cpus == 1 else f"0-{self.cpus - 1}\n")
-            self._sample_load()
-            self._update(raise_errors=True)
+            self._update(sample_load=True, raise_errors=True)
         except (OSError, ValueError) as exc:
             warn(f"The VPS shows the host's resources instead of its limits ({exc}).")
             self.files = {}
@@ -241,13 +240,15 @@ class ResourceView:
         next_load = time.monotonic() + LOAD_SECONDS
         while True:
             time.sleep(UPDATE_SECONDS)
-            if time.monotonic() >= next_load:
+            sample = time.monotonic() >= next_load
+            if sample:
                 next_load += LOAD_SECONDS
-                self._sample_load()
-            self._update()
+            self._update(sample_load=sample)
 
-    def _update(self, raise_errors: bool = False) -> None:
+    def _update(self, sample_load: bool = False, raise_errors: bool = False) -> None:
         try:
+            if sample_load:
+                self._sample_load()
             for name, render in (("meminfo", self.meminfo), ("stat", self.stat), ("loadavg", self.loadavg)):
                 if name in self.files.values():
                     self._write(name, render())
