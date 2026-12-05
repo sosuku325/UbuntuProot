@@ -1,0 +1,13 @@
+#!/bin/sh
+# UbuntuProot: overwritten at every start
+name='@FULL@'
+case "${1-}" in
+  '' | -f | --fqdn | --long | -A | --all-fqdns) echo "$name" ;;
+  -s | --short) echo "${name%%.*}" ;;
+  -d | --domain) case "$name" in *.*) echo "${name#*.}" ;; esac ;;
+  -*) for real in /usr/bin/hostname /bin/hostname; do
+        [ -x "$real" ] && exec "$real" "$@"
+      done
+      echo "hostname: option not supported here" >&2; exit 1 ;;
+  *) echo "hostname: change HOSTNAME in .env instead" >&2; exit 1 ;;
+esac

@@ -1,0 +1,3 @@
+# UbuntuProot: overwritten at every start
+[ -n "${PS1-}" ] && PS1=$(printf '%s' "$PS1" | sed -e 's/\\h/@SHORT@/g' -e 's/\\H/@FULL@/g')
+unset ENV
