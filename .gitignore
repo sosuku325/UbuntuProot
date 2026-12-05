@@ -1,1 +1,5 @@
 .env
+vps/
+__pycache__/
+# v2 screenshots, kept only locally
+/images/
