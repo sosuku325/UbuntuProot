@@ -59,6 +59,9 @@ it('reports every problem at once', () => {
   assert.throws(() => load('OS=\nHOSTNAME=bad_name\nPASSWORD=\nPORT=70000\nDNS=1.1.1.1,nope\n'), (error: Error) =>
     ['OS is empty', 'HOSTNAME must be', 'PASSWORD is empty', 'PORT=70000', 'DNS: nope'].every((part) => error.message.includes(part)));
   assert.throws(() => load('OS=alpine\nHOSTNAME=box\nPASSWORD=longpassword\n'), /SERVER_PORT/);
+  for (const port of ['²', '２２２２']) {
+    assert.throws(() => load(`OS=alpine\nHOSTNAME=box\nPASSWORD=longpassword\nPORT=${port}\n`), new RegExp(`PORT=${port} is not a valid port`));
+  }
 });
 
 it('warns about typos and short passwords', () => {

@@ -65,6 +65,12 @@ class ConfigLoadTest(unittest.TestCase):
         for expected in ("OS is empty", "HOSTNAME must be", "PASSWORD is empty", "PORT=70000", "DNS: nope"):
             self.assertIn(expected, message)
 
+    def test_port_takes_only_ascii_digits(self):
+        for port in ("²", "２２２２"):
+            with self.assertRaises(Fatal) as caught:
+                self.load(f"OS=alpine\nHOSTNAME=box\nPASSWORD=longpassword\nPORT={port}\n")
+            self.assertIn(f"PORT={port} is not a valid port", str(caught.exception))
+
     def test_missing_port_outside_pterodactyl(self):
         with self.assertRaises(Fatal) as caught:
             self.load("OS=alpine\nHOSTNAME=box\nPASSWORD=longpassword\n")
