@@ -15,6 +15,7 @@ type Handle = { file: fs.promises.FileHandle } | { entries: FileEntry[] };
 export function serveSftp(sftp: SFTPWrapper, root: string): void {
   const handles = new Map<number, Handle>();
   let nextHandle = 0;
+  let closed = false;
   const host = (guestPath: string, follow = true): string => resolveInRoot(root, path.posix.resolve(GUEST_HOME, guestPath), follow);
   const open = (handle: Handle): Buffer => {
     const id = Buffer.alloc(4);
@@ -35,6 +36,7 @@ export function serveSftp(sftp: SFTPWrapper, root: string): void {
 
   sftp.on('OPEN', (request, filename, flags, attrs) => respond(request, async () => {
     const file = await fs.promises.open(host(filename), openFlags(flags), modeOf(attrs, 0o644));
+    if (closed) return void (await file.close()); // the client left while it was opening
     sftp.handle(request, open({ file }));
   }));
   sftp.on('READ', (request, id, offset, length) => respond(request, async () => {
@@ -96,6 +98,7 @@ export function serveSftp(sftp: SFTPWrapper, root: string): void {
     sftp.end();
   });
   sftp.on('close', () => {
+    closed = true;
     for (const handle of handles.values()) if ('file' in handle) void handle.file.close().catch(() => undefined);
     handles.clear();
   });
