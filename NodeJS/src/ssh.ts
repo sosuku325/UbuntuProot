@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import type { Readable } from 'node:stream';
+import { finished } from 'node:stream/promises';
 import ssh2 from 'ssh2';
 import type { AcceptConnection, AuthContext, Connection, PseudoTtyInfo, RejectConnection, ServerChannel, Session, TcpipRequestInfo } from 'ssh2';
 import type { LoginGuard } from './gateway.ts';
@@ -117,7 +118,7 @@ export class SSHServer {
     channel.once('close', hangUp); // a terminal has no end of input: only a closed channel ends it early
     pty.output.pipe(channel, { end: false });
     const code = await pty.status;
-    await ended(pty.output);
+    await finished(pty.output).catch(() => undefined);
     channel.off('close', hangUp);
     hangUps.delete(hangUp);
     pty.close();
@@ -151,10 +152,6 @@ function forward(accept: AcceptConnection, reject: RejectConnection, info: Tcpip
     target.removeAllListeners('error');
     relay(accept(), target);
   });
-}
-
-function ended(stream: Readable): Promise<void> {
-  return stream.readableEnded ? Promise.resolve() : new Promise((resolve) => stream.once('end', resolve).once('close', resolve));
 }
 
 // the output of what is still running in the background is not waited for

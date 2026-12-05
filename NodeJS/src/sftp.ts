@@ -15,7 +15,7 @@ type Handle = { file: fs.promises.FileHandle } | { entries: FileEntry[] };
 export function serveSftp(sftp: SFTPWrapper, root: string): void {
   const handles = new Map<number, Handle>();
   let nextHandle = 0;
-  const host = (guestPath: string, follow = true): string => resolveInRoot(root, path.posix.join(GUEST_HOME, guestPath), follow);
+  const host = (guestPath: string, follow = true): string => resolveInRoot(root, path.posix.resolve(GUEST_HOME, guestPath), follow);
   const open = (handle: Handle): Buffer => {
     const id = Buffer.alloc(4);
     id.writeUInt32BE(nextHandle);
@@ -80,16 +80,21 @@ export function serveSftp(sftp: SFTPWrapper, root: string): void {
   sftp.on('RMDIR', (request, guestPath) => respond(request, () => fs.promises.rmdir(host(guestPath, false)).then(ok(request))));
   sftp.on('MKDIR', (request, guestPath, attrs) => respond(request, () => fs.promises.mkdir(host(guestPath, false), modeOf(attrs, 0o755)).then(ok(request))));
   sftp.on('RENAME', (request, from, to) => respond(request, () => fs.promises.rename(host(from, false), host(to, false)).then(ok(request))));
-  // OpenSSH sends the link's target first, the reverse of the draft standard
-  sftp.on('SYMLINK', (request, target, link) => respond(request, () => fs.promises.symlink(target, host(link, false)).then(ok(request))));
+  sftp.on('SYMLINK', (request, link, target) => respond(request, () => fs.promises.symlink(target, host(link, false)).then(ok(request))));
   sftp.on('READLINK', (request, guestPath) => respond(request, async () => {
     const target = await fs.promises.readlink(host(guestPath, false));
     sftp.name(request, [{ filename: target, longname: target, attrs: {} as Attributes }]);
   }));
   sftp.on('REALPATH', (request, guestPath) => respond(request, async () => {
-    const real = `/${resolveParts(root, path.posix.join(GUEST_HOME, guestPath)).join('/')}`;
+    const real = `/${resolveParts(root, path.posix.resolve(GUEST_HOME, guestPath)).join('/')}`;
     sftp.name(request, [{ filename: real, longname: real, attrs: {} as Attributes }]);
   }));
+  sftp.on('end', () => {
+    // ssh2 leaves closing to us; scp also treats a missing exit status as failure
+    const channel = sftp as unknown as { _protocol: { exitStatus(id: number, code: number): void }; outgoing: { id: number } };
+    channel._protocol.exitStatus(channel.outgoing.id, 0);
+    sftp.end();
+  });
   sftp.on('close', () => {
     for (const handle of handles.values()) if ('file' in handle) void handle.file.close().catch(() => undefined);
     handles.clear();

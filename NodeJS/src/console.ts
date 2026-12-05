@@ -1,3 +1,4 @@
+import { finished } from 'node:stream/promises';
 import type { Guest } from './guest.ts';
 import { reason, sleep } from './net.ts';
 import { say, warn } from './output.ts';
@@ -15,6 +16,7 @@ export class PanelConsole {
   private readonly processes: Processes;
   private readonly ttyd: string | undefined;
   private shell: Shell | undefined;
+  private pending: Buffer[] | undefined = []; // typed while the shell (re)starts
   private stopping = false;
 
   constructor(guest: Guest, processes: Processes, ttyd: string | undefined) {
@@ -29,7 +31,7 @@ export class PanelConsole {
 
   start(): void {
     process.stdin.setRawMode(true); // the shell echoes input itself
-    process.stdin.on('data', (data: Buffer) => this.shell?.write(data)).resume();
+    process.stdin.on('data', (data: Buffer) => (this.shell ? this.shell.write(data) : this.pending?.push(data))).resume();
     void this.run();
   }
 
@@ -45,11 +47,14 @@ export class PanelConsole {
       try {
         this.shell = await this.open();
       } catch (error) {
+        this.pending = undefined;
         warn(`Could not start the console shell: ${reason(error)}`);
         return;
       }
+      for (const data of this.pending?.splice(0) ?? []) this.shell.write(data);
       await this.shell.done;
       this.shell.close();
+      this.shell = undefined;
       await sleep(1000);
       if (this.stopping) return;
       say('The console shell exited; starting a new one.');
@@ -65,7 +70,7 @@ export class PanelConsole {
         term: 'dumb', columns: process.stdout.columns || 80, rows: process.stdout.rows || 24, env,
       });
       pty.output.pipe(process.stdout, { end: false });
-      const done = pty.status.then(() => new Promise((resolve) => pty.output.once('end', resolve)));
+      const done = pty.status.then(() => finished(pty.output).catch(() => undefined));
       return { write: (data) => pty.write(data), done, close: () => pty.close() };
     }
     const run = runInGuest(this.guest, this.processes, argv, env);
