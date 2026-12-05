@@ -70,8 +70,8 @@ function releaseChecker(): ReleaseCheck {
     const url = `${base.replace(/\/+$/, '')}/dists/${suite}/Release`;
     if (!known.has(url)) {
       if ([...known.values()].includes(undefined)) return undefined; // offline: stop asking
-      try {
-        (await net.open(url, { method: 'HEAD', timeout: 5000 })).resume();
+      try { // retried: a missed answer would leave an end-of-life release unrepaired
+        (await net.retry(() => net.open(url, { method: 'HEAD', timeout: 10_000 }))).resume();
         known.set(url, true);
       } catch (error) {
         known.set(url, error instanceof net.HttpError && [404, 410].includes(error.status) ? false : undefined);

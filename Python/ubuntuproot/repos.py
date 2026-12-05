@@ -73,9 +73,9 @@ def _release_checker():
         if url not in known:
             if None in known.values():
                 return None  # offline: stop asking
-            try:
-                with net.http_open(url, method="HEAD", timeout=5):
-                    known[url] = True
+            try:  # retried: a missed answer would leave an end-of-life release unrepaired
+                net.retry(lambda: net.http_open(url, method="HEAD", timeout=10).close())
+                known[url] = True
             except urllib.error.HTTPError as exc:
                 known[url] = False if exc.code in (404, 410) else None
             except (OSError, ValueError):
