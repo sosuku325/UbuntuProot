@@ -4,7 +4,7 @@ import net from 'node:net';
 import path from 'node:path';
 import type { Config } from './config.ts';
 import type { Guest } from './guest.ts';
-import { relay, sleep } from './net.ts';
+import { reason, relay, sleep } from './net.ts';
 import { warn } from './output.ts';
 import { RUN_DIR, socketPath } from './paths.ts';
 import { kill, type Processes } from './process.ts';
@@ -52,10 +52,14 @@ export class WebTerminal {
     let crashes = 0;
     while (!this.stopping) {
       const started = Date.now();
-      await new Promise<void>((resolve) => {
-        this.process = this.launch();
-        this.process.once('exit', () => resolve()).once('error', () => resolve());
-      });
+      let child: ChildProcess;
+      try {
+        child = this.process = this.launch();
+      } catch (error) {
+        warn(`Could not start the web terminal: ${reason(error)}`);
+        return;
+      }
+      await new Promise<void>((resolve) => child.once('exit', () => resolve()).once('error', () => resolve()));
       if (this.stopping) return;
       crashes = Date.now() - started < 60_000 ? crashes + 1 : 1;
       if (crashes >= 5) {

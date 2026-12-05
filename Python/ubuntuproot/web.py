@@ -61,7 +61,11 @@ class WebTerminal:
         crashes = 0
         while not self._stopping.is_set():
             started = time.monotonic()
-            self._process = self._launch()
+            try:
+                self._process = self._launch()
+            except OSError as exc:
+                warn(f"Could not start the web terminal: {exc}")
+                return
             self._process.wait()
             if self._stopping.is_set():
                 return
