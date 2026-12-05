@@ -39,7 +39,7 @@ UbuntuProot は、[Pterodactyl](https://pterodactyl.io/) の Python サーバー
 ## はじめかた（Pterodactyl）
 
 1. **Python** の egg でサーバーを作成します（Python 3.7 以上）。
-2. [`UbuntuProot.pyz`](https://github.com/sosuku325/UbuntuProot-v2/raw/main/Python/UbuntuProot.pyz) をダウンロードして
+2. [`UbuntuProot.pyz`](https://github.com/sosuku325/UbuntuProot-Lastest/raw/main/Python/UbuntuProot.pyz) をダウンロードして
    ファイルマネージャーでアップロードし、`.env` というファイルを作ります：
 
    ```ini

@@ -45,7 +45,7 @@ you were given, and the panel console becomes a root shell.
 ## Quick start (Pterodactyl)
 
 1. Create a server with a **Python** egg (Python 3.7 or newer).
-2. Download [`UbuntuProot.pyz`](https://github.com/sosuku325/UbuntuProot-v2/raw/main/Python/UbuntuProot.pyz),
+2. Download [`UbuntuProot.pyz`](https://github.com/sosuku325/UbuntuProot-Lastest/raw/main/Python/UbuntuProot.pyz),
    upload it with the file manager and create a file named `.env`:
 
    ```ini
