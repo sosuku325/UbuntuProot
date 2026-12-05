@@ -23,6 +23,8 @@ class PanelConsole:
         self.guest = guest
         self.processes = processes
         self._session = None
+        self._pending: list = []  # typed while the shell (re)starts
+        self._lock = threading.Lock()
         self._saved_mode = None
         self._stopping = threading.Event()
 
@@ -49,13 +51,21 @@ class PanelConsole:
         while not self._stopping.is_set():
             columns, rows = shutil.get_terminal_size((80, 24))
             try:  # the panel sends whole lines and shows output line by line: no line editing, no pager
-                self._session = GuestProcess(self.guest, self.processes, self.guest.interactive_shell(line_mode=True),
-                                             size=(columns, rows), extra_env={"PAGER": "cat"})
+                session = GuestProcess(self.guest, self.processes, self.guest.interactive_shell(line_mode=True),
+                                       size=(columns, rows), extra_env={"PAGER": "cat"})
             except OSError as exc:
                 warn(f"Could not start the console shell: {exc}")
                 return
-            self._session.copy_output(functools.partial(write_all, sys.stdout.fileno()))
-            self._session.close()
+            with self._lock:
+                self._session = session
+                with contextlib.suppress(OSError):
+                    for data in self._pending:
+                        write_all(session.stdin, data)
+                self._pending.clear()
+            session.copy_output(functools.partial(write_all, sys.stdout.fileno()))
+            with self._lock:
+                self._session = None
+            session.close()
             if self._stopping.wait(1):
                 return
             say("The console shell exited; starting a new one.")
@@ -68,7 +78,10 @@ class PanelConsole:
                 return
             if not data:
                 return
-            session = self._session
-            if session is not None:
-                with contextlib.suppress(OSError):
-                    write_all(session.stdin, data)
+            with self._lock:
+                session = self._session
+                if session is None:
+                    self._pending.append(data)
+                    continue
+            with contextlib.suppress(OSError):
+                write_all(session.stdin, data)
