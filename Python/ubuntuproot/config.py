@@ -26,11 +26,12 @@ class Config:
     dns: tuple
 
     @classmethod
-    def load(cls, path: Path) -> Config:
+    def load(cls, path: Path, quiet: bool = False) -> Config:
         if not path.is_file():
             raise Fatal(f"{path} not found. Create it with OS=, HOSTNAME= and PASSWORD= (see the README).")
         env = read_env_file(path)
-        for key in sorted(set(env) - set(KEYS)):
+        unknown = [] if quiet else sorted(set(env) - set(KEYS))
+        for key in unknown:
             guess = difflib.get_close_matches(key, KEYS, n=1)
             warn(f".env: unknown setting {key}" + (f" (did you mean {guess[0]}?)" if guess else ""))
 
@@ -57,7 +58,7 @@ class Config:
                 problems.append(f"DNS: {address} is not an IP address")
         if problems:
             raise Fatal("Please fix .env:\n  - " + "\n  - ".join(problems))
-        if len(password) < 8:
+        if len(password) < 8 and not quiet:
             warn("PASSWORD is shorter than 8 characters; anyone who guesses it gets root.")
         return cls(os=os_spec, hostname=hostname, password=password, port=port, dns=dns)
 

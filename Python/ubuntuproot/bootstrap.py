@@ -14,15 +14,17 @@ from .output import Fatal, say, warn
 from .paths import DATA_DIR, ENV_FILE, PY_LIB_DIR, RUN_DIR
 
 PIP_ZIPAPP = "https://bootstrap.pypa.io/pip/pip.pyz"
+_RESTARTED = "UBUNTUPROOT_RESTARTED"
 
 _lock_file = None
 
 
 def prepare() -> Config:
     warnings.simplefilter("ignore")
-    config = Config.load(ENV_FILE)
+    restarted = os.environ.pop(_RESTARTED, None) is not None
+    config = Config.load(ENV_FILE, quiet=restarted)  # its warnings were shown before the restart
     _lock_data_dir()
-    _ensure_paramiko()
+    _ensure_paramiko(restarted)
     return config
 
 
@@ -36,14 +38,14 @@ def _lock_data_dir() -> None:
         raise Fatal("UbuntuProot is already running from this folder.") from None
 
 
-def _ensure_paramiko() -> None:
+def _ensure_paramiko(restarted: bool) -> None:
     sys.path.insert(0, str(PY_LIB_DIR))
     try:
         importlib.import_module("paramiko")
         return
     except ImportError:
-        if os.environ.get("UBUNTUPROOT_RESTARTED"):
-            raise Fatal(f"paramiko was installed but cannot be loaded. Delete {PY_LIB_DIR} and start again.")
+        if restarted:
+            raise Fatal(f"paramiko was installed but cannot be loaded. Delete {PY_LIB_DIR} and start again.") from None
     say("Installing Python packages (paramiko)…")
     PY_LIB_DIR.mkdir(parents=True, exist_ok=True)
     output = ""
@@ -72,7 +74,7 @@ def _pip_commands():
 
 
 def _restart() -> None:
-    os.environ["UBUNTUPROOT_RESTARTED"] = "1"
+    os.environ[_RESTARTED] = "1"
     if Path(sys.argv[0]).name == "__main__.py":  # started from source with "python -m ubuntuproot"
         os.execv(sys.executable, [sys.executable, "-m", __package__, *sys.argv[1:]])
     os.execv(sys.executable, [sys.executable, *sys.argv])

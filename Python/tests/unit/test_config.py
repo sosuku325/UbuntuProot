@@ -38,13 +38,13 @@ class ReadEnvFileTest(unittest.TestCase):
 
 
 class ConfigLoadTest(unittest.TestCase):
-    def load(self, content: str, server_port: str = None):
+    def load(self, content: str, server_port: str = None, quiet: bool = False):
         path = write_env(self, content)
         with mock.patch.dict(os.environ), mock.patch.object(config, "warn") as warn:
             os.environ.pop("SERVER_PORT", None)
             if server_port:
                 os.environ["SERVER_PORT"] = server_port
-            loaded = config.Config.load(path)
+            loaded = config.Config.load(path, quiet=quiet)
         return loaded, [args[0] for args, _ in warn.call_args_list]
 
     def test_valid(self):
@@ -74,6 +74,10 @@ class ConfigLoadTest(unittest.TestCase):
         _, warnings = self.load("OS=alpine\nHOSTNAME=box\nHOSTNAM=x\nPASSWORD=short\nPORT=1\n")
         self.assertIn(".env: unknown setting HOSTNAM (did you mean HOSTNAME?)", warnings)
         self.assertTrue(any("shorter than 8" in warning for warning in warnings))
+
+    def test_warnings_are_not_repeated_after_a_restart(self):
+        _, warnings = self.load("OS=alpine\nHOSTNAME=box\nHOSTNAM=x\nPASSWORD=short\nPORT=1\n", quiet=True)
+        self.assertEqual(warnings, [])
 
     def test_missing_file(self):
         missing = Path(tempfile.gettempdir(), "no-such-folder", ".env")
