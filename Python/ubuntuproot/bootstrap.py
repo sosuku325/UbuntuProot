@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-import fcntl
+import hashlib
 import importlib
 import os
+import socket
 import subprocess
 import sys
 import warnings
@@ -16,7 +17,7 @@ from .paths import DATA_DIR, ENV_FILE, PY_LIB_DIR, RUN_DIR
 PIP_ZIPAPP = "https://bootstrap.pypa.io/pip/pip.pyz"
 _RESTARTED = "UBUNTUPROOT_RESTARTED"
 
-_lock_file = None
+_lock = None
 
 
 def prepare() -> Config:
@@ -29,11 +30,12 @@ def prepare() -> Config:
 
 
 def _lock_data_dir() -> None:
-    global _lock_file
+    global _lock
     DATA_DIR.mkdir(exist_ok=True)
-    _lock_file = open(DATA_DIR / ".lock", "w")
+    # an abstract socket, the same as the Node.js version's: the kernel releases it when this process ends
+    _lock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     try:
-        fcntl.flock(_lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _lock.bind("\0ubuntuproot-" + hashlib.sha1(str(DATA_DIR).encode()).hexdigest())
     except OSError:
         raise Fatal("UbuntuProot is already running from this folder.") from None
 
