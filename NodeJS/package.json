@@ -9,8 +9,8 @@
   "scripts": {
     "build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON build.ts",
     "check": "tsc && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON build.ts --check",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test test/unit/",
-    "test:integration": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=1 test/integration/"
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"test/unit/*.test.ts\"",
+    "test:integration": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=1 \"test/integration/*.test.ts\""
   },
   "devDependencies": {
     "@types/node": "18.19.130",
