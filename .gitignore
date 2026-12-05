@@ -1,5 +1,6 @@
 .env
 vps/
 __pycache__/
+node_modules/
 # v2 screenshots, kept only locally
 /images/
