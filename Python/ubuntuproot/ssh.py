@@ -21,6 +21,7 @@ from .sftp import GuestSFTP, SFTPSubsystem
 
 # otherwise paramiko prints a traceback for every port scanner
 logging.getLogger("paramiko").addHandler(logging.NullHandler())
+LOGIN_GRACE_SECONDS = 120  # like OpenSSH's LoginGraceTime
 
 
 class SSHServer:
@@ -33,6 +34,7 @@ class SSHServer:
 
     def handle(self, sock: socket.socket, ip: str) -> None:
         transport = paramiko.Transport(sock)
+        started = time.monotonic()
         try:
             for key in self.host_keys:
                 transport.add_server_key(key)
@@ -44,6 +46,8 @@ class SSHServer:
                 channel = transport.accept(1)
                 if channel is not None:
                     connection.accepted(channel)
+                elif not transport.is_authenticated() and time.monotonic() - started > LOGIN_GRACE_SECONDS:
+                    break
         except (paramiko.SSHException, EOFError, OSError):
             pass
         finally:

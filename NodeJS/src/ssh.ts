@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { Readable } from 'node:stream';
 import { finished } from 'node:stream/promises';
 import ssh2 from 'ssh2';
-import type { AcceptConnection, AuthContext, Connection, PseudoTtyInfo, RejectConnection, ServerChannel, Session, TcpipRequestInfo } from 'ssh2';
+import type { AcceptConnection, AuthContext, ClientInfo, Connection, PseudoTtyInfo, RejectConnection, ServerChannel, Session, TcpipRequestInfo } from 'ssh2';
 import type { LoginGuard } from './gateway.ts';
 import type { Guest } from './guest.ts';
 import { reason, relay } from './net.ts';
@@ -15,6 +15,7 @@ import { openPty } from './pty.ts';
 import { serveSftp } from './sftp.ts';
 
 const METHODS: Array<'publickey' | 'password'> = ['publickey', 'password'];
+const LOGIN_GRACE_MS = 120_000; // like OpenSSH's LoginGraceTime
 
 interface Terminal {
   info: PseudoTtyInfo;
@@ -28,6 +29,7 @@ export class SSHServer {
   private readonly password: Buffer;
   private readonly ttyd: string | undefined;
   private readonly server: ssh2.Server;
+  private readonly graces = new Map<string, NodeJS.Timeout>(); // connections that have not logged in yet
 
   constructor(guest: Guest, processes: Processes, guard: LoginGuard, password: string, ttyd: string | undefined) {
     this.guest = guest;
@@ -35,15 +37,25 @@ export class SSHServer {
     this.guard = guard;
     this.password = digest(password);
     this.ttyd = ttyd;
-    this.server = new ssh2.Server({ hostKeys: loadHostKeys() }, (client, info) => this.connected(client, info.ip.replace(/^::ffff:/, '')));
+    this.server = new ssh2.Server({ hostKeys: loadHostKeys() }, (client, info) => this.connected(client, info));
   }
 
   handle(socket: net.Socket): void {
+    const key = `${socket.remoteAddress} ${socket.remotePort}`;
+    this.graces.set(key, setTimeout(() => socket.destroy(), LOGIN_GRACE_MS));
+    socket.once('close', () => this.endGrace(key));
     this.server.injectSocket(socket);
   }
 
-  private connected(client: Connection, ip: string): void {
+  private endGrace(key: string): void {
+    clearTimeout(this.graces.get(key));
+    this.graces.delete(key);
+  }
+
+  private connected(client: Connection, info: ClientInfo): void {
+    const ip = info.ip.replace(/^::ffff:/, '');
     const hangUps = new Set<() => void>(); // live terminals, hung up if the client vanishes
+    client.once('ready', () => this.endGrace(`${info.ip} ${info.port}`));
     client.on('authentication', (context) => this.authenticate(context, ip));
     client.on('session', (accept) => this.session(accept(), hangUps));
     client.on('tcpip', forward);
