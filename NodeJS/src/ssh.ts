@@ -99,7 +99,7 @@ export class SSHServer {
         : await this.runWithPipes(channel, argv);
       channel.exit(code);
     } catch (error) {
-      channel.stderr.write(`Could not start: ${reason(error)}\r\n`);
+      if (channel.writable) channel.stderr.write(`Could not start: ${reason(error)}\r\n`);
       channel.exit(255);
     }
     channel.end();
@@ -114,6 +114,7 @@ export class SSHServer {
     };
     hangUps.add(hangUp);
     terminal.resize = (columns, lines) => pty.resize(columns, lines);
+    if (terminal.info.cols !== cols || terminal.info.rows !== rows) pty.resize(terminal.info.cols, terminal.info.rows); // changed while starting
     channel.on('data', (data: Buffer) => pty.write(data));
     channel.once('close', hangUp); // a terminal has no end of input: only a closed channel ends it early
     pty.output.pipe(channel, { end: false });

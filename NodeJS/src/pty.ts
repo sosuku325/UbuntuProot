@@ -26,7 +26,7 @@ export async function openPty(ttyd: string, guest: Guest, processes: Processes, 
   const file = socketPath(name);
   const nonce = randomBytes(8).toString('hex');
   // the exit status travels in the output, as ttyd passes no other channel to the command
-  const wrapper = ['/bin/sh', '-c', `"$@"; printf '\\033]5379;${nonce};%d\\007' "$?"`, 'sh', ...argv];
+  const wrapper = ['/bin/sh', '-c', `"$@"; s=$?; printf '\\033]5379;${nonce};%d\\007' "$s"; exit "$s"`, 'sh', ...argv];
   const child = processes.spawn(
     [ttyd, '--once', '--writable', '--interface', file, '--terminal-type', options.term, '--', ...guest.command(wrapper)],
     { env: { ...guest.environment(options.term), ...options.env }, stdio: 'ignore' },
@@ -177,21 +177,23 @@ function connect(file: string): Promise<net.Socket> {
   return new Promise((resolve, reject) => {
     const socket = net.connect(file);
     let response = Buffer.alloc(0);
-    const fail = (error: Error): void => {
+    const settle = (error?: Error): void => {
+      socket.setTimeout(0).off('data', onData).off('error', settle).off('close', closed).off('timeout', closed);
+      if (!error) return resolve(socket);
       socket.destroy();
       reject(error);
     };
+    const closed = (): void => settle(new Error('ttyd did not answer'));
     const onData = (chunk: Buffer): void => {
       response = Buffer.concat([response, chunk]);
       const end = response.indexOf('\r\n\r\n');
       if (end < 0) return;
       socket.pause();
-      socket.off('data', onData).off('error', fail);
-      if (!response.toString('latin1', 0, end).startsWith('HTTP/1.1 101')) return fail(new Error('ttyd refused the terminal'));
+      if (!response.toString('latin1', 0, end).startsWith('HTTP/1.1 101')) return settle(new Error('ttyd refused the terminal'));
       if (response.length > end + 4) socket.unshift(response.subarray(end + 4));
-      resolve(socket);
+      settle();
     };
-    socket.on('data', onData).once('error', fail);
+    socket.setTimeout(5000).on('data', onData).once('error', settle).once('close', closed).once('timeout', closed);
     socket.write(
       'GET /ws HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
         `Sec-WebSocket-Key: ${randomBytes(16).toString('base64')}\r\nSec-WebSocket-Version: 13\r\n` +
