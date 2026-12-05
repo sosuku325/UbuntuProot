@@ -71,7 +71,7 @@ class GuestProcess:
                  term: str = "dumb", size: tuple | None = None, extra_env: dict | None = None):
         # PRoot keeps running while background jobs do, so the command reports its own exit status
         status_read, status_write = os.pipe()
-        wrapper = ["/bin/sh", "-c", '"$@" 3>&-; echo $? >&3', "sh", *argv]
+        wrapper = ["/bin/sh", "-c", '"$@" 3>&-; s=$?; echo $s >&3; exit $s', "sh", *argv]
         launch = [sys.executable, "-I", "-S", "-c", _LAUNCHER, str(status_write), *guest.command(wrapper)]
         env = dict(guest.environment(term), **(extra_env or {}))
         self.pty = size is not None
@@ -164,6 +164,8 @@ class GuestProcess:
                     return self.exit_code
         if status.strip().isdigit():
             self.exit_code = int(status)
+        elif self.proc.poll() is not None and self.proc.returncode >= 0:
+            self.exit_code = self.proc.returncode
         return self.exit_code
 
     def close(self) -> None:

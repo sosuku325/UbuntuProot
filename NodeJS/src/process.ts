@@ -44,7 +44,7 @@ export interface GuestRun {
 }
 
 export function runInGuest(guest: Guest, processes: Processes, argv: readonly string[], env: Record<string, string> = {}): GuestRun {
-  const wrapper = ['/bin/sh', '-c', '"$@" 3>&-; echo $? >&3', 'sh', ...argv];
+  const wrapper = ['/bin/sh', '-c', '"$@" 3>&-; s=$?; echo $s >&3; exit $s', 'sh', ...argv];
   const child = processes.spawn(guest.command(wrapper), { env: { ...guest.environment(), ...env }, stdio: ['pipe', 'pipe', 'pipe', 'pipe'] });
   const status = new Promise<number>((resolve) => {
     let text = '';
