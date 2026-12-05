@@ -154,8 +154,8 @@ def _attach(channel, session: GuestProcess) -> None:
             return
         # a terminal has no end of input: wait for the client to disconnect
         transport = channel.get_transport()
-        while not finished.is_set() and not channel.closed and transport.is_active():
-            time.sleep(0.5)
+        while not finished.wait(0.5) and not channel.closed and transport.is_active():
+            pass
         if not finished.is_set():
             session.hang_up()
 

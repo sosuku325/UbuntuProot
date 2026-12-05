@@ -3,7 +3,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import os
-import select
+import selectors
 import time
 import urllib.error
 import urllib.request
@@ -74,14 +74,16 @@ def reason(exc: BaseException) -> str:
 def relay(first, second) -> None:
     peers = {first: second, second: first}
     try:
-        while True:
-            readable, _, _ = select.select(list(peers), [], [])
-            for source in readable:
-                data = source.recv(65536)
-                if not data:
-                    return
-                peers[source].sendall(data)
-    except (OSError, EOFError):
+        with selectors.DefaultSelector() as selector:  # epoll: no limit of 1024 descriptors, unlike select()
+            for end in peers:
+                selector.register(end, selectors.EVENT_READ)
+            while True:
+                for key, _ in selector.select():
+                    data = key.fileobj.recv(65536)
+                    if not data:
+                        return
+                    peers[key.fileobj].sendall(data)
+    except (OSError, EOFError, ValueError):
         pass
     finally:
         for end in (first, second):

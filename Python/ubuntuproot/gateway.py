@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import contextlib
-import select
 import socket
 import threading
 import time
@@ -90,7 +89,7 @@ class Gateway:
 
     def _serve(self, connection: socket.socket, ip: str) -> None:
         try:
-            _enable_keepalive(connection)
+            _tune(connection)
             kind = sniff(connection)
             if kind == "ssh":
                 self.ssh.handle(connection, ip)
@@ -111,20 +110,24 @@ class Gateway:
 
 def sniff(connection: socket.socket, timeout: float = SNIFF_SECONDS) -> str:
     deadline = time.monotonic() + timeout
-    while True:
-        remaining = deadline - time.monotonic()
-        if remaining <= 0 or not select.select([connection], [], [], remaining)[0]:
-            return "ssh"  # some SSH clients wait for the server to speak first
-        head = connection.recv(16, socket.MSG_PEEK)
-        if not head:
-            return "closed"
-        if head.startswith(b"SSH-"):
-            return "ssh"
-        if head.startswith(_HTTP_METHODS):
-            return "http"
-        if not any(known.startswith(head) for known in _HTTP_METHODS + (b"SSH-",)):
-            return "unknown"
-        time.sleep(0.05)
+    try:
+        while True:
+            connection.settimeout(max(deadline - time.monotonic(), 0.001))
+            try:
+                head = connection.recv(16, socket.MSG_PEEK)
+            except socket.timeout:
+                return "ssh"  # some SSH clients wait for the server to speak first
+            if not head:
+                return "closed"
+            if head.startswith(b"SSH-"):
+                return "ssh"
+            if head.startswith(_HTTP_METHODS):
+                return "http"
+            if not any(known.startswith(head) for known in _HTTP_METHODS + (b"SSH-",)):
+                return "unknown"
+            time.sleep(0.05)
+    finally:
+        connection.settimeout(None)
 
 
 def _listen(port: int) -> socket.socket:
@@ -148,7 +151,8 @@ def _listen(port: int) -> socket.socket:
     raise Fatal(f"Cannot listen on port {port}: {problem.strerror if problem else 'unknown error'}.")
 
 
-def _enable_keepalive(connection: socket.socket) -> None:
+def _tune(connection: socket.socket) -> None:
+    connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)  # keystrokes go out at once
     connection.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
     for option, value in (("TCP_KEEPIDLE", 60), ("TCP_KEEPINTVL", 20), ("TCP_KEEPCNT", 3)):
         if hasattr(socket, option):

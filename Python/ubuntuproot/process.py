@@ -5,7 +5,7 @@ import fcntl
 import functools
 import os
 import pty
-import select
+import selectors
 import signal
 import struct
 import subprocess
@@ -136,33 +136,38 @@ class GuestProcess:
             streams[self.stderr] = write_err or write_out
         status = b""
         finished = False
-        while streams:
-            watched = [*streams, self._wake_read] + ([] if finished else [self._status])
-            readable, _, _ = select.select(watched, [], [], 0.2 if finished else 1.0)
-            if not readable:
-                if finished:
+        with selectors.DefaultSelector() as selector:
+            for fd in (*streams, self._wake_read, self._status):
+                selector.register(fd, selectors.EVENT_READ)
+            while streams:
+                ready = [key.fd for key, _ in selector.select(0.2 if finished else 1.0)]
+                if not ready:
+                    if finished:
+                        break
+                    finished = self.proc.poll() is not None
+                    continue
+                if self._wake_read in ready:
                     break
-                finished = self.proc.poll() is not None
-                continue
-            if self._wake_read in readable:
-                break
-            for fd in readable:
-                if fd == self._status:
-                    chunk = os.read(fd, 64)
-                    status += chunk
-                    finished = not chunk or b"\n" in status
-                    continue
-                try:
-                    data = os.read(fd, 65536)
-                except OSError:  # EIO once the terminal is closed
-                    data = b""
-                if not data:
-                    del streams[fd]
-                    continue
-                try:
-                    streams[fd](data)
-                except Exception:
-                    return self.exit_code
+                for fd in ready:
+                    if fd == self._status:
+                        chunk = os.read(fd, 64)
+                        status += chunk
+                        if not chunk or b"\n" in status:
+                            finished = True
+                            selector.unregister(fd)
+                        continue
+                    try:
+                        data = os.read(fd, 65536)
+                    except OSError:  # EIO once the terminal is closed
+                        data = b""
+                    if not data:
+                        del streams[fd]
+                        selector.unregister(fd)
+                        continue
+                    try:
+                        streams[fd](data)
+                    except Exception:
+                        return self.exit_code
         if status.strip().isdigit():
             self.exit_code = int(status)
         elif self.proc.poll() is not None and self.proc.returncode >= 0:
