@@ -44,8 +44,11 @@ class ResourceViewTest(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         base = Path(temporary.name)
-        self.cgroup, self.proc, self.out = base / "cgroup", base / "proc", base / "out"
+        self.cgroup, self.proc, self.out, self.cpus = base / "cgroup", base / "proc", base / "out", base / "cpu"
         self.out.mkdir()
+        write(self.cpus, {"online": "0-15\n", "possible": "0-15\n", "kernel_max": "511\n",
+                          "vulnerabilities/spectre_v2": "Mitigation\n",
+                          **{f"cpu{cpu}/topology/core_id": f"{cpu}\n" for cpu in range(16)}})
         write(self.cgroup, CGROUP_V2)
         write(self.proc, {
             "self/cgroup": "0::/\n", "meminfo": MEMINFO, "cpuinfo": CPUINFO, "stat": STAT,
@@ -59,7 +62,7 @@ class ResourceViewTest(unittest.TestCase):
         os.environ.pop("SERVER_MEMORY", None)
 
     def view(self) -> ResourceView:
-        return ResourceView(CGroup(self.cgroup, self.proc), self.proc, self.out)
+        return ResourceView(CGroup(self.cgroup, self.proc), self.proc, self.out, self.cpus)
 
     def test_cgroup_v2(self):
         cgroup = CGroup(self.cgroup, self.proc)
@@ -113,6 +116,24 @@ class ResourceViewTest(unittest.TestCase):
         self.assertIn("intr 12345", stat)
         self.assertIn("procs_running 1", stat)
         self.assertEqual(view.summary(), "256 MiB memory, 1 CPU (20%)")
+
+    def test_sys_shows_only_the_usable_cpus(self):
+        write(self.cgroup, {"cpu.max": "150000 100000"})
+        with mock.patch.object(resources.os, "sched_getaffinity", return_value=set(range(4, 16))):
+            view = self.view()
+        view.folder = self.out
+        view._cpu_directory()
+        shown = self.out / "cpu"
+        self.assertEqual(sorted(os.listdir(str(shown))), ["cpu0", "cpu1", "kernel_max", "offline", "online", "possible",
+                                                          "present", "vulnerabilities"])
+        self.assertEqual([(shown / name).read_text() for name in ("online", "possible", "present", "offline")],
+                         ["0-1\n", "0-1\n", "0-1\n", "\n"])
+        self.assertTrue((shown / "vulnerabilities").is_dir())
+        binds = view.binds()
+        for host, guest in ((shown, ""), (self.cpus / "cpu4", "/cpu0"), (self.cpus / "cpu5", "/cpu1"),
+                            (self.cpus / "kernel_max", "/kernel_max"), (self.cpus / "vulnerabilities", "/vulnerabilities")):
+            self.assertIn(f"--bind={host}:/sys/devices/system/cpu{guest}", binds)
+        self.assertFalse([bind for bind in binds if "/online:" in bind or "/cpu/cpu6:" in bind])
 
     def test_load_average_counts_only_this_container(self):
         view = self.view()

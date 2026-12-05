@@ -5,6 +5,7 @@ import hashlib
 import math
 import os
 import re
+import shutil
 import threading
 import time
 from pathlib import Path
@@ -18,6 +19,7 @@ UPDATE_SECONDS = 1.0
 LOAD_SECONDS = 5.0
 _LOAD_DECAY = tuple(math.exp(-LOAD_SECONDS / period) for period in (60, 300, 900))
 _HZ = 100  # /proc/stat counts in USER_HZ, which is 100 on every Linux system
+_CPU_DIR = "/sys/devices/system/cpu"
 _V1_STAT = {"total_rss": "anon", "total_cache": "file", "total_shmem": "shmem", "total_mapped_file": "file_mapped",
             "total_active_anon": "active_anon", "total_inactive_anon": "inactive_anon",
             "total_active_file": "active_file", "total_inactive_file": "inactive_file",
@@ -111,10 +113,12 @@ class CGroup:
 
 
 class ResourceView:
-    def __init__(self, cgroup: CGroup | None = None, proc: Path = Path("/proc"), folder: Path | None = None):
+    def __init__(self, cgroup: CGroup | None = None, proc: Path = Path("/proc"), folder: Path | None = None,
+                 cpu_dir: Path = Path(_CPU_DIR)):
         self.cgroup = cgroup or CGroup()
         self.proc = proc
         self.folder = folder
+        self.cpu_dir = cpu_dir
         allowed = sorted(os.sched_getaffinity(0))
         quota = self.cgroup.cpu_quota()
         self.cpus = max(1, min(len(allowed), math.ceil(quota))) if quota else len(allowed)
@@ -128,11 +132,12 @@ class ResourceView:
         self._load = [0.0, 0.0, 0.0]
         self._tasks = (0, 0, 0)  # running, blocked, all
         self.files = {}  # guest path -> name in the folder
+        self._host_binds = []  # (host path, guest path)
         if self.memory is not None:
             self.files["/proc/meminfo"] = "meminfo"
         if self.cpu_limited:
             self.files["/proc/cpuinfo"] = "cpuinfo"
-            self.files["/sys/devices/system/cpu/online"] = "online"
+            self.files[_CPU_DIR] = "cpu"
             if self.cgroup.cpu_time() is not None:
                 self.files["/proc/stat"] = "stat"
         if self.files:
@@ -149,7 +154,8 @@ class ResourceView:
         return ", ".join(parts)
 
     def binds(self) -> list:
-        return [f"--bind={self.folder / name}:{guest}" for guest, name in self.files.items()]
+        own = [(self.folder / name, guest) for guest, name in self.files.items()]
+        return [f"--bind={host}:{guest}" for host, guest in own + self._host_binds]
 
     def environment(self) -> dict:
         return {"OMP_NUM_THREADS": str(self.cpus)} if self.cpu_limited else {}  # what nproc reports
@@ -161,11 +167,12 @@ class ResourceView:
             self.folder = self.folder or _folder()
             if self.cpu_limited:
                 self._write("cpuinfo", self.cpuinfo())
-                self._write("online", "0\n" if self.cpus == 1 else f"0-{self.cpus - 1}\n")
+                self._cpu_directory()
             self._update(sample_load=True, raise_errors=True)
-        except (OSError, ValueError) as exc:
+        except Exception as exc:  # only a view: never stop the VPS for it
             warn(f"The VPS shows the host's resources instead of its limits ({exc}).")
             self.files = {}
+            self._host_binds = []
             return
         threading.Thread(target=self._run, daemon=True).start()
 
@@ -253,7 +260,7 @@ class ResourceView:
             for name, render in (("meminfo", self.meminfo), ("stat", self.stat), ("loadavg", self.loadavg)):
                 if name in self.files.values():
                     self._write(name, render())
-        except (OSError, ValueError) as exc:
+        except Exception as exc:
             if raise_errors:
                 raise
             if not self._warned:
@@ -269,12 +276,42 @@ class ResourceView:
             with contextlib.suppress(OSError):
                 for task in os.listdir(self.proc / pid / "task"):
                     state = _state(self.proc / pid / "task" / task / "stat")
-                    tasks += 1
-                    running += state == "R"
-                    blocked += state == "D"
+                    if state:  # not ended meanwhile
+                        tasks += 1
+                        running += state == "R"
+                        blocked += state == "D"
         active = running + blocked
         self._load = [load * decay + active * (1 - decay) for load, decay in zip(self._load, _LOAD_DECAY)]
         self._tasks = (running, blocked, tasks)
+
+    # only the CPUs it may use, which is what glibc, lscpu and htop count; the rest is the host's
+    def _cpu_directory(self) -> None:
+        folder = self.folder / "cpu"
+        shutil.rmtree(str(folder), ignore_errors=True)  # may be left from a start with other limits
+        folder.mkdir()
+        cpu_range = "0\n" if self.cpus == 1 else f"0-{self.cpus - 1}\n"
+        own = dict.fromkeys(("online", "possible", "present", "enabled"), cpu_range)
+        own["offline"] = "\n"
+        try:
+            names = os.listdir(str(self.cpu_dir))
+        except OSError:  # unreadable: the files below and empty CPU folders still give the count
+            names = []
+        for name in dict.fromkeys(["online", "possible", "present", "offline", *names]):
+            if name in own:
+                (folder / name).write_text(own[name])
+            elif not re.fullmatch(r"cpu\d+", name):
+                self._mirror(self.cpu_dir / name, name, (self.cpu_dir / name).is_dir())
+        for index, cpu in enumerate(self.cpu_ids):
+            self._mirror(self.cpu_dir / f"cpu{cpu}", f"cpu{index}", True)
+
+    def _mirror(self, host: Path, name: str, directory: bool) -> None:
+        placeholder = self.folder / "cpu" / name  # PRoot binds the host's over it
+        if directory:
+            placeholder.mkdir()
+        else:
+            placeholder.write_text("")
+        if host.exists():
+            self._host_binds.append((host, f"{_CPU_DIR}/{name}"))
 
     def _write(self, name: str, text: str) -> None:
         fd = self._fds.get(name)

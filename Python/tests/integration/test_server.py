@@ -12,8 +12,8 @@ import time
 import unittest
 from pathlib import Path
 
-from harness import (HOSTNAME, PACKAGE_CHECK, PASSWORD, SSH_OPTIONS, WORK_DIR, Server, free_port, memory_limit,
-                     pids_of, requires_linux_tools, run, running_from, ssh_key, traced)
+from harness import (HOSTNAME, PACKAGE_CHECK, PASSWORD, SSH_OPTIONS, WORK_DIR, Server, cpu_limit, free_port,
+                     memory_limit, pids_of, requires_linux_tools, run, running_from, ssh_key, traced)
 from ubuntuproot.unpack import remove, resolve_in_root
 
 OS = os.environ.get("UBUNTUPROOT_TEST_OS", "ubuntu:24.04")
@@ -189,13 +189,20 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(self.server.wait_for("again-2", 10, since))
 
     def test_resource_view(self):
-        limit = memory_limit()
-        if limit is None:
-            self.skipTest("not running under a memory limit (run inside systemd-run -p MemoryMax=...)")
-        result = run(f"{self.ssh} 'cat /proc/meminfo; top -bn1 | head -5'")
-        total = int(re.search(r"^MemTotal:\s+(\d+) kB", result.stdout, re.M).group(1))
-        self.assertEqual(total, limit // 1024)
-        self.assertIn(f"{limit / 1048576:.1f} total", result.stdout)
+        limit, cpus = memory_limit(), cpu_limit()
+        if limit is None and cpus is None:
+            self.skipTest("no limits (run inside systemd-run -p MemoryMax=... taskset -c 0-1)")
+        result = run(f"{self.ssh} 'cat /proc/meminfo; top -bn1 | head -5; "
+                     "echo cpus $(nproc) $(getconf _NPROCESSORS_CONF) $(grep -c ^processor /proc/cpuinfo) "
+                     "$(ls -d /sys/devices/system/cpu/cpu[0-9]* | wc -l) $(cat /sys/devices/system/cpu/online); "
+                     "ls /sys/devices/system/cpu/cpu0/topology'")
+        if limit is not None:
+            total = int(re.search(r"^MemTotal:\s+(\d+) kB", result.stdout, re.M).group(1))
+            self.assertEqual(total, limit // 1024)
+            self.assertIn(f"{limit / 1048576:.1f} total", result.stdout)
+        if cpus is not None:
+            self.assertIn(f"cpus {cpus} {cpus} {cpus} {cpus} {'0' if cpus == 1 else f'0-{cpus - 1}'}\n", result.stdout)
+            self.assertIn("core_id", result.stdout)  # the host's files behind the shown CPUs
 
     def test_package_manager(self):
         result = run(f"{self.ssh} sh -s", data=PACKAGE_CHECK, timeout=1200)

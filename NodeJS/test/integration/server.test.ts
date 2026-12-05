@@ -9,7 +9,7 @@ import ssh2 from 'ssh2';
 import { sleep } from '../../src/net.ts';
 import { remove, resolveInRoot } from '../../src/unpack.ts';
 import {
-  HOSTNAME, PACKAGE_CHECK, PASSWORD, SSH_OPTIONS, Server, WORK_DIR, freePort, memoryLimit, missingTools, pidsOf, run, runAsync, runningFrom, sshKey, traced,
+  HOSTNAME, PACKAGE_CHECK, PASSWORD, SSH_OPTIONS, Server, WORK_DIR, cpuLimit, freePort, memoryLimit, missingTools, pidsOf, run, runAsync, runningFrom, sshKey, traced,
 } from './harness.ts';
 
 const OS = process.env.UBUNTUPROOT_TEST_OS ?? 'ubuntu:24.04';
@@ -236,11 +236,20 @@ describe('server', { skip: missingTools }, () => {
     assert.ok(await server.waitFor('again-2', 10_000, since));
   });
 
-  it('shows its memory limit inside the VPS', { skip: memoryLimit() === undefined && 'not under a memory limit (run inside systemd-run -p MemoryMax=...)' }, () => {
-    const limit = memoryLimit() as number;
-    const result = run(`${ssh} 'cat /proc/meminfo; top -bn1 | head -5'`);
-    assert.equal(Number(/^MemTotal:\s+(\d+) kB/m.exec(result.stdout)?.[1]), Math.floor(limit / 1024));
-    assert.ok(result.stdout.includes(`${(limit / 1048576).toFixed(1)} total`), result.stdout);
+  const [limit, cpus] = [memoryLimit(), cpuLimit()];
+  it('shows its limits inside the VPS', { skip: limit === undefined && cpus === undefined && 'no limits (run inside systemd-run -p MemoryMax=... taskset -c 0-1)' }, () => {
+    const result = run(`${ssh} 'cat /proc/meminfo; top -bn1 | head -5; `
+      + 'echo cpus $(nproc) $(getconf _NPROCESSORS_CONF) $(grep -c ^processor /proc/cpuinfo) '
+      + '$(ls -d /sys/devices/system/cpu/cpu[0-9]* | wc -l) $(cat /sys/devices/system/cpu/online); '
+      + "ls /sys/devices/system/cpu/cpu0/topology'");
+    if (limit !== undefined) {
+      assert.equal(Number(/^MemTotal:\s+(\d+) kB/m.exec(result.stdout)?.[1]), Math.floor(limit / 1024));
+      assert.ok(result.stdout.includes(`${(limit / 1048576).toFixed(1)} total`), result.stdout);
+    }
+    if (cpus !== undefined) {
+      assert.ok(result.stdout.includes(`cpus ${cpus} ${cpus} ${cpus} ${cpus} ${cpus === 1 ? '0' : `0-${cpus - 1}`}\n`), result.stdout);
+      assert.ok(result.stdout.includes('core_id'), result.stdout); // the host's files behind the shown CPUs
+    }
   });
 
   it('installs packages', () => {

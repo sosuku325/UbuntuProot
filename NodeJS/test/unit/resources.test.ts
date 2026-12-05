@@ -31,6 +31,7 @@ const CGROUP_V2: Record<string, string> = {
 let cgroup: string;
 let proc: string;
 let out: string;
+let cpus: string;
 let savedMemory: string | undefined;
 
 function write(folder: string, files: Record<string, string>): void {
@@ -42,8 +43,10 @@ function write(folder: string, files: Record<string, string>): void {
 
 beforeEach(() => {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'resources-'));
-  [cgroup, proc, out] = ['cgroup', 'proc', 'out'].map((name) => path.join(base, name));
+  [cgroup, proc, out, cpus] = ['cgroup', 'proc', 'out', 'cpu'].map((name) => path.join(base, name));
   fs.mkdirSync(out);
+  write(cpus, { online: '0-15\n', possible: '0-15\n', kernel_max: '511\n', 'vulnerabilities/spectre_v2': 'Mitigation\n' });
+  for (let cpu = 0; cpu < 16; cpu++) write(cpus, { [`cpu${cpu}/topology/core_id`]: `${cpu}\n` });
   write(cgroup, CGROUP_V2);
   write(proc, {
     'self/cgroup': '0::/\n', 'self/status': 'Name:\ttest\nCpus_allowed_list:\t0-15\n',
@@ -60,7 +63,7 @@ afterEach(() => {
   if (savedMemory !== undefined) process.env.SERVER_MEMORY = savedMemory;
 });
 
-const view = (): ResourceView => new ResourceView(new CGroup(cgroup, proc), proc, out);
+const view = (): ResourceView => new ResourceView(new CGroup(cgroup, proc), proc, out, cpus);
 
 it('reads cgroup v2', () => {
   const group = new CGroup(cgroup, proc);
@@ -115,6 +118,22 @@ it('shows the CPU limit', () => {
   assert.deepEqual(stat.filter((line) => line.startsWith('cpu')).map((line) => line.split(' ')[0]), ['cpu', 'cpu0']);
   assert.ok(stat.includes('intr 12345') && stat.includes('procs_running 1'));
   assert.equal(resources.summary(), '256 MiB memory, 1 CPU (20%)');
+});
+
+it('shows only the CPUs it may use in /sys', () => {
+  fs.writeFileSync(path.join(proc, 'self/status'), 'Cpus_allowed_list:\t4-15\n');
+  fs.writeFileSync(path.join(cgroup, 'cpu.max'), '150000 100000');
+  const resources = view();
+  resources.start();
+  const shown = path.join(out, 'cpu');
+  assert.deepEqual(fs.readdirSync(shown).sort(), ['cpu0', 'cpu1', 'kernel_max', 'offline', 'online', 'possible', 'present', 'vulnerabilities']);
+  assert.deepEqual(['online', 'possible', 'present', 'offline'].map((name) => fs.readFileSync(path.join(shown, name), 'utf8')), ['0-1\n', '0-1\n', '0-1\n', '\n']);
+  assert.ok(fs.statSync(path.join(shown, 'vulnerabilities')).isDirectory());
+  const binds = resources.binds();
+  for (const [host, guest] of [[shown, ''], [`${cpus}/cpu4`, '/cpu0'], [`${cpus}/cpu5`, '/cpu1'], [`${cpus}/kernel_max`, '/kernel_max'], [`${cpus}/vulnerabilities`, '/vulnerabilities']]) {
+    assert.ok(binds.includes(`--bind=${host}:/sys/devices/system/cpu${guest}`), `${host} in ${binds.join(' ')}`);
+  }
+  assert.ok(!binds.some((bind) => bind.includes('/online:') || bind.includes('/cpu/cpu6:')));
 });
 
 it('counts only this container in the load average', () => {

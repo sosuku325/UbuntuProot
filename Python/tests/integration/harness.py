@@ -161,6 +161,12 @@ def memory_limit() -> int | None:
     return int(text) if text.isdigit() else None
 
 
+def cpu_limit() -> int | None:  # the CPUs taskset leaves us, when fewer than the machine has
+    allowed = len(os.sched_getaffinity(0))
+    total = len(re.findall(r"^processor\s*:", Path("/proc/cpuinfo").read_text(), re.M))
+    return allowed if allowed < total else None
+
+
 def free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))

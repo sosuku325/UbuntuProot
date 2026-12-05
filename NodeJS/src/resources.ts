@@ -12,6 +12,7 @@ export const LOAD_MS = 5000;
 const LOAD_DECAY = [60, 300, 900].map((period) => Math.exp(-LOAD_MS / 1000 / period));
 const HZ = 100; // /proc/stat counts in USER_HZ, which is 100 on every Linux system
 const MIB = 1048576;
+const CPU_DIR = '/sys/devices/system/cpu';
 const V1_STAT: Record<string, string> = {
   total_rss: 'anon', total_cache: 'file', total_shmem: 'shmem', total_mapped_file: 'file_mapped',
   total_active_anon: 'active_anon', total_inactive_anon: 'inactive_anon', total_active_file: 'active_file',
@@ -115,6 +116,7 @@ export class CGroup {
 export class ResourceView {
   readonly cgroup: CGroup;
   readonly proc: string;
+  readonly cpuDir: string;
   readonly cpus: number;
   readonly cpuIds: number[];
   readonly memory: number | undefined;
@@ -122,15 +124,17 @@ export class ResourceView {
   readonly started: number;
   folder: string | undefined;
   files = new Map<string, string>(); // guest path -> file name in the folder
+  private hostBinds: Array<[string, string]> = []; // host path, guest path
   private readonly fds = new Map<string, number>();
   private warned = false;
   private idle = 0;
   private load = [0, 0, 0];
   private tasks = [0, 0, 0]; // running, blocked, all
 
-  constructor(cgroup = new CGroup(), proc = '/proc', folder?: string) {
+  constructor(cgroup = new CGroup(), proc = '/proc', folder?: string, cpuDir = CPU_DIR) {
     this.cgroup = cgroup;
     this.proc = proc;
+    this.cpuDir = cpuDir;
     const allowed = allowedCpus(proc);
     const quota = cgroup.cpuQuota();
     this.cpus = quota ? Math.max(1, Math.min(allowed.length, Math.ceil(quota))) : allowed.length;
@@ -141,7 +145,7 @@ export class ResourceView {
     if (this.memory !== undefined) this.files.set('/proc/meminfo', 'meminfo');
     if (this.cpuLimited) {
       this.files.set('/proc/cpuinfo', 'cpuinfo');
-      this.files.set('/sys/devices/system/cpu/online', 'online');
+      this.files.set(CPU_DIR, 'cpu');
       if (cgroup.cpuTime()) this.files.set('/proc/stat', 'stat');
     }
     if (this.files.size) this.files.set('/proc/loadavg', 'loadavg');
@@ -159,7 +163,8 @@ export class ResourceView {
   }
 
   binds(): string[] {
-    return [...this.files].map(([guest, name]) => `--bind=${path.join(this.folder ?? '', name)}:${guest}`);
+    const own = [...this.files].map(([guest, name]): [string, string] => [path.join(this.folder ?? '', name), guest]);
+    return [...own, ...this.hostBinds].map(([host, guest]) => `--bind=${host}:${guest}`);
   }
 
   environment(): Record<string, string> {
@@ -172,12 +177,13 @@ export class ResourceView {
       this.folder ??= viewFolder();
       if (this.cpuLimited) {
         this.write('cpuinfo', this.cpuinfo());
-        this.write('online', this.cpus === 1 ? '0\n' : `0-${this.cpus - 1}\n`);
+        this.cpuDirectory();
       }
       this.update(true, true);
     } catch (error) {
       warn(`The VPS shows the host's resources instead of its limits (${(error as Error).message}).`);
       this.files = new Map();
+      this.hostBinds = [];
       return;
     }
     let nextLoad = Date.now() + LOAD_MS;
@@ -271,6 +277,7 @@ export class ResourceView {
       }
       for (const task of tasks) {
         const state = stateOf(path.join(this.proc, pid, 'task', task, 'stat'));
+        if (!state) continue; // ended meanwhile
         all++;
         if (state === 'R') running++;
         if (state === 'D') blocked++;
@@ -290,6 +297,35 @@ export class ResourceView {
     const data = Buffer.from(text);
     fs.writeSync(fd, data, 0, data.length, 0);
     fs.ftruncateSync(fd, data.length); // rewritten in place: top keeps the file open and reads it again
+  }
+
+  // only the CPUs it may use, which is what glibc, lscpu and htop count; the rest is the host's
+  private cpuDirectory(): void {
+    const folder = path.join(this.folder ?? '', 'cpu');
+    fs.rmSync(folder, { recursive: true, force: true }); // may be left from a start with other limits
+    fs.mkdirSync(folder);
+    const range = this.cpus === 1 ? '0\n' : `0-${this.cpus - 1}\n`;
+    const own = (name: string): string | undefined =>
+      ['online', 'possible', 'present', 'enabled'].includes(name) ? range : name === 'offline' ? '\n' : undefined;
+    let names: string[] = [];
+    try {
+      names = fs.readdirSync(this.cpuDir);
+    } catch {
+      // unreadable: the files below and empty CPU folders still give the count
+    }
+    for (const name of new Set(['online', 'possible', 'present', 'offline', ...names])) {
+      const text = own(name);
+      if (text !== undefined) fs.writeFileSync(path.join(folder, name), text);
+      else if (!/^cpu\d+$/.test(name)) this.mirror(path.join(this.cpuDir, name), name, isDirectory(path.join(this.cpuDir, name)));
+    }
+    this.cpuIds.forEach((id, index) => this.mirror(path.join(this.cpuDir, `cpu${id}`), `cpu${index}`, true));
+  }
+
+  private mirror(host: string, name: string, directory: boolean): void {
+    const placeholder = path.join(this.folder ?? '', 'cpu', name); // PRoot binds the host's over it
+    if (directory) fs.mkdirSync(placeholder);
+    else fs.writeFileSync(placeholder, '');
+    if (fs.existsSync(host)) this.hostBinds.push([host, `${CPU_DIR}/${name}`]);
   }
 
   private update(sampleLoad: boolean, throwErrors = false): void {

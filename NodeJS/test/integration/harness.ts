@@ -185,6 +185,16 @@ export function memoryLimit(): number | undefined {
   return /^\d+$/.test(text) ? Number(text) : undefined;
 }
 
+export function cpuLimit(): number | undefined { // the CPUs taskset leaves us, when fewer than the machine has
+  let allowed = 0;
+  for (const range of (/^Cpus_allowed_list:\s*(\S+)/m.exec(readProc('self', 'status'))?.[1] ?? '').split(',')) {
+    const [first, last = first] = range.split('-').map(Number);
+    if (first >= 0 && last >= first) allowed += last - first + 1;
+  }
+  const total = (readFile('/proc/cpuinfo').match(/^processor\s*:/gm) ?? []).length;
+  return allowed && allowed < total ? allowed : undefined;
+}
+
 function readProc(pid: number | string, name: string): string {
   return readFile(`/proc/${pid}/${name}`);
 }
