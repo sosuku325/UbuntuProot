@@ -1,0 +1,49 @@
+// files written into the VPS; the same as the Python version's templates
+const HEADER = '# UbuntuProot: overwritten at every start';
+
+export function bashrc(short: string, full: string): string {
+  return lines(
+    HEADER,
+    '[ -r /etc/profile ] && . /etc/profile',
+    'if [ -r ~/.bash_profile ]; then . ~/.bash_profile',
+    'elif [ -r ~/.bash_login ]; then . ~/.bash_login',
+    'elif [ -r ~/.profile ]; then . ~/.profile',
+    'fi',
+    'PS1=${PS1//\\\\h/' + short + '}',
+    'PS1=${PS1//\\\\H/' + full + '}',
+  );
+}
+
+export function shrc(short: string, full: string): string {
+  return lines(
+    HEADER,
+    `[ -n "\${PS1-}" ] && PS1=$(printf '%s' "$PS1" | sed -e 's/\\\\h/${short}/g' -e 's/\\\\H/${full}/g')`,
+    'unset ENV',
+  );
+}
+
+export function hostname(full: string): string {
+  return lines(
+    '#!/bin/sh',
+    HEADER,
+    `name='${full}'`,
+    'case "${1-}" in',
+    `  '' | -f | --fqdn | --long | -A | --all-fqdns) echo "$name" ;;`,
+    '  -s | --short) echo "${name%%.*}" ;;',
+    '  -d | --domain) case "$name" in *.*) echo "${name#*.}" ;; esac ;;',
+    '  -*) for real in /usr/bin/hostname /bin/hostname; do',
+    '        [ -x "$real" ] && exec "$real" "$@"',
+    '      done',
+    '      echo "hostname: option not supported here" >&2; exit 1 ;;',
+    '  *) echo "hostname: change HOSTNAME in .env instead" >&2; exit 1 ;;',
+    'esac',
+  );
+}
+
+export function aptConf(): string {
+  return lines('// UbuntuProot: overwritten at every start', 'APT::Sandbox::User "root";');
+}
+
+function lines(...content: string[]): string {
+  return `${content.join('\n')}\n`;
+}
