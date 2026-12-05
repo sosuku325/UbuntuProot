@@ -25,7 +25,7 @@ v2ではその辺を全部整理しています。
 v1ではポート・パスワード・ユーザー名・IPアドレスなどがすべてソースコード内に直書きされていました。v2ではCLI引数または環境変数（`.env`ファイル含む）で上書きできます。ソースを触らずに設定を変えられます。
 
 ```bash
-python proot_server.py --port 22222 --ssh-user admin --ssh-pass mysecret --rootfs debian12
+python UbuntuProot.py --port 22222 --ssh-user admin --ssh-pass mysecret --rootfs debian12
 ```
 
 ### 対応ディストリビューションの拡充
