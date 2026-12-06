@@ -192,16 +192,31 @@ function digest(secret: string): Buffer {
   return crypto.createHash('sha256').update(secret).digest();
 }
 
-function loadHostKeys(): Buffer[] {
-  fs.mkdirSync(KEY_DIR, { recursive: true });
-  const ed25519 = path.join(KEY_DIR, 'ssh_host_ed25519_key');
-  const rsa = path.join(KEY_DIR, 'ssh_host_rsa_key');
-  if (!fs.existsSync(ed25519)) fs.writeFileSync(ed25519, ssh2.utils.generateKeyPairSync('ed25519').private, { mode: 0o600 });
-  if (!fs.existsSync(rsa)) {
-    const legacy = path.join(BASE_DIR, 'server.key'); // v2's key, so clients keep trusting this server
-    if (fs.existsSync(legacy)) fs.copyFileSync(legacy, rsa);
-    else fs.writeFileSync(rsa, ssh2.utils.generateKeyPairSync('rsa', { bits: 3072 }).private);
-    fs.chmodSync(rsa, 0o600);
+export function loadHostKeys(folder = KEY_DIR, legacy = path.join(BASE_DIR, 'server.key')): Buffer[] {
+  fs.mkdirSync(folder, { recursive: true });
+  const ed25519 = path.join(folder, 'ssh_host_ed25519_key');
+  const rsa = path.join(folder, 'ssh_host_rsa_key');
+  if (!readable(ed25519)) saveKey(ed25519, () => ssh2.utils.generateKeyPairSync('ed25519').private);
+  if (!readable(rsa)) { // v2's key, so clients keep trusting this server
+    saveKey(rsa, () => (readable(legacy) ? fs.readFileSync(legacy, 'utf8') : ssh2.utils.generateKeyPairSync('rsa', { bits: 3072 }).private));
   }
   return [fs.readFileSync(ed25519), fs.readFileSync(rsa)];
+}
+
+function readable(file: string): boolean {
+  try {
+    return !(ssh2.utils.parseKey(fs.readFileSync(file)) instanceof Error);
+  } catch {
+    return false;
+  }
+}
+
+// ssh2 writes about 1 in 256 ed25519 keys that it cannot read back: those are made again
+export function saveKey(file: string, make: () => string): void {
+  let key = make();
+  for (let attempt = 1; attempt < 10 && ssh2.utils.parseKey(key) instanceof Error; attempt++) key = make();
+  const temporary = `${file}.new`;
+  fs.writeFileSync(temporary, key, { mode: 0o600 });
+  fs.chmodSync(temporary, 0o600);
+  fs.renameSync(temporary, file); // whole or not at all
 }

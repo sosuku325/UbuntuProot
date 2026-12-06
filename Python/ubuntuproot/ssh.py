@@ -4,7 +4,6 @@ import contextlib
 import hmac
 import logging
 import os
-import shutil
 import socket
 import threading
 import time
@@ -178,26 +177,41 @@ def _forward(channel, destination: tuple) -> None:
     relay(channel, target)
 
 
-def _load_host_keys() -> list:
+def _load_host_keys(folder: Path = KEY_DIR, legacy: Path = BASE_DIR / "server.key") -> list:
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import ed25519, rsa
 
-    def save(path: Path, key, key_format) -> None:
-        data = key.private_bytes(serialization.Encoding.PEM, key_format, serialization.NoEncryption())
-        with os.fdopen(os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as file:
-            file.write(data)
+    def pem(key, key_format) -> bytes:
+        return key.private_bytes(serialization.Encoding.PEM, key_format, serialization.NoEncryption())
 
-    KEY_DIR.mkdir(parents=True, exist_ok=True)
-    ed25519_file = KEY_DIR / "ssh_host_ed25519_key"
-    rsa_file = KEY_DIR / "ssh_host_rsa_key"
-    if not ed25519_file.exists():
-        save(ed25519_file, ed25519.Ed25519PrivateKey.generate(), serialization.PrivateFormat.OpenSSH)
-    if not rsa_file.exists():
-        legacy = BASE_DIR / "server.key"  # v2's key, so clients keep trusting this server
-        if legacy.is_file():
-            shutil.copyfile(legacy, rsa_file)
-            rsa_file.chmod(0o600)
-        else:
-            save(rsa_file, rsa.generate_private_key(public_exponent=65537, key_size=3072),
-                 serialization.PrivateFormat.TraditionalOpenSSL)
-    return [paramiko.Ed25519Key(filename=str(ed25519_file)), paramiko.RSAKey(filename=str(rsa_file))]
+    def new_rsa() -> bytes:
+        if _load(paramiko.RSAKey, legacy):  # v2's key, so clients keep trusting this server
+            return legacy.read_bytes()
+        return pem(rsa.generate_private_key(public_exponent=65537, key_size=3072),
+                   serialization.PrivateFormat.TraditionalOpenSSL)
+
+    folder.mkdir(parents=True, exist_ok=True)
+    keys = []
+    for kind, name, make in (
+            (paramiko.Ed25519Key, "ssh_host_ed25519_key",
+             lambda: pem(ed25519.Ed25519PrivateKey.generate(), serialization.PrivateFormat.OpenSSH)),
+            (paramiko.RSAKey, "ssh_host_rsa_key", new_rsa)):
+        path = folder / name
+        key = _load(kind, path)
+        if key is None:  # missing, or unreadable
+            temporary = path.with_name(name + ".new")
+            fd = os.open(str(temporary), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            os.fchmod(fd, 0o600)
+            with os.fdopen(fd, "wb") as file:
+                file.write(make())
+            os.replace(temporary, path)  # whole or not at all
+            key = kind(filename=str(path))
+        keys.append(key)
+    return keys
+
+
+def _load(kind, path: Path):
+    try:
+        return kind(filename=str(path))
+    except (OSError, ValueError, paramiko.SSHException):
+        return None
