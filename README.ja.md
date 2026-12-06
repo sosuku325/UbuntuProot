@@ -27,13 +27,13 @@ Python・Node.js サーバーや任意の Linux マシンの中で、Ubuntu・De
 - **ファイル1つ、ポート1つ。** SSH、SFTP/scp、ポート転送、Web ターミナルが同じポートを共有します。
 - **自分の上限を表示。** `free`、`top`、`htop`、`nproc`、`lscpu`、`neofetch` は、ホストではなくサーバーのメモリと
   CPU の上限を表示します。例：256 MiB、CPU 1個の 20%。
-- **新旧ほぼすべてのディストリビューション。** コンテナイメージなら動きます：`ubuntu:26.04` 〜 `ubuntu:12.04`、
-  `debian:13` 〜 `debian:8`、`alpine`、`archlinux`、`fedora`、`rockylinux`、`almalinux`、`centos`、`opensuse/leap`、
-  `kalilinux/kali-rolling` など。
-- **サポート終了のリリースでもパッケージを入れられる。** Debian・Ubuntu・CentOS の EOL リリースはアーカイブミラーへ自動で
-  切り替え、`apt` は失敗したダウンロードをどのリリースでもやり直します。
+- **新旧ほぼすべてのディストリビューション。** `OS` にはどのコンテナイメージでも指定できます：`ubuntu:26.04` 〜
+  `ubuntu:12.04`、`debian:13` 〜 `debian:8`、`alpine`、`archlinux`、`fedora`、`rockylinux`、`almalinux`、`centos`、
+  `opensuse/leap`、`kalilinux/kali-rolling` など。
+- **サポート終了のリリースでもパッケージを入れられる。** サポートが終わった Debian・Ubuntu・CentOS は、パッケージの
+  取得先をアーカイブへ自動で切り替えます。`apt` は失敗したダウンロードをやり直します。
 - **必要なものは自動でダウンロード。** PRoot、ttyd、OS、Python 版ではさらに paramiko。公開されているチェックサムは照合し、
-  取得に失敗したらミラーを使います。
+  取得に失敗したら別の取得先を使います。
 - **設定は `.env` だけ。** 初回の起動で、すべての設定を書いた `.env` が作られます。
 - **サーバーとして自然に動く。** `nohup` のジョブはログアウト後も動き続け、`/etc/rc.local` は毎回の起動時に実行されます。
   Ctrl+C、ジョブ制御、ウィンドウサイズの変更も使えます。
@@ -320,7 +320,8 @@ ARM では確認していません。ARM のサーバーでは Alpine の PRoot 
 | `npm test` | 高速なテスト：Linux、ネットワーク不要 |
 | `npm run test:integration` | 実際のサーバーを起動するテスト：Linux、ネットワーク、OpenSSH、curl、util-linux の `script` |
 
-どちらの結合テストでも `UBUNTUPROOT_TEST_OS` と `UBUNTUPROOT_TEST_DISTROS` で対象のシステムを選べます。
+どちらの結合テストでも `UBUNTUPROOT_TEST_OS` と `UBUNTUPROOT_TEST_DISTROS` で対象のシステムを、
+`UBUNTUPROOT_TEST_DIR` で作業フォルダを選べます。
 `UBUNTUPROOT_TEST_NODE` は Node.js 版のサーバーを別の Node.js で動かします。
 
 ## ライセンス

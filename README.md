@@ -28,13 +28,13 @@ Both use the same `.env` and `vps/` folder, so you can switch at any time.
 - **One file, one port.** SSH, SFTP/scp, port forwarding and a web terminal share your port.
 - **Shows its own limits.** `free`, `top`, `htop`, `nproc`, `lscpu` and `neofetch` show the server's
   memory and CPU limit, for example 256 MiB and 1 CPU at 20%, not the host's.
-- **Almost any distribution, new or old.** Any container image works: `ubuntu:26.04` … `ubuntu:12.04`,
-  `debian:13` … `debian:8`, `alpine`, `archlinux`, `fedora`, `rockylinux`, `almalinux`, `centos`,
-  `opensuse/leap`, `kalilinux/kali-rolling` and more.
-- **Old releases stay installable.** End-of-life Debian, Ubuntu and CentOS releases are moved to their
-  archive mirrors, and `apt` retries failed downloads on every release.
-- **Downloads everything itself:** PRoot, ttyd, the OS, and paramiko for the Python version.
-  Published checksums are verified, and mirrors are tried when a source fails.
+- **Almost any distribution, new or old.** `OS` takes any container image, such as `ubuntu:26.04` …
+  `ubuntu:12.04`, `debian:13` … `debian:8`, `alpine`, `archlinux`, `fedora`, `rockylinux`, `almalinux`,
+  `centos`, `opensuse/leap` or `kalilinux/kali-rolling`.
+- **Old releases stay installable.** End-of-life Debian, Ubuntu and CentOS get their package sources
+  switched to the archives, and `apt` retries failed downloads.
+- **Downloads everything itself.** It fetches PRoot, ttyd and the OS, plus paramiko for the Python
+  version, checks published checksums and falls back to other sources when one fails.
 - **Settings live in `.env` only.** The first start creates it with every setting.
 - **Behaves like a server.** `nohup` jobs keep running after logout, `/etc/rc.local` runs at every start,
   and Ctrl+C, job control and window resizing work.
@@ -328,7 +328,8 @@ which ends with the bundled packages' licenses. In the `NodeJS` folder, with Nod
 | `npm run test:integration` | Starts real servers: Linux, network, OpenSSH, curl, util-linux `script` |
 
 In both versions' integration tests, `UBUNTUPROOT_TEST_OS` and `UBUNTUPROOT_TEST_DISTROS` choose the
-systems; `UBUNTUPROOT_TEST_NODE` runs the Node.js server with another Node.js.
+systems and `UBUNTUPROOT_TEST_DIR` the working folder; `UBUNTUPROOT_TEST_NODE` runs the Node.js server
+with another Node.js.
 
 ## License
 
