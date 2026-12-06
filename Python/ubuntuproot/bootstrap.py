@@ -54,9 +54,10 @@ def _ensure_paramiko(restarted: bool) -> None:
     output = ""
     try:
         for pip in _pip_commands():
+            # --prefer-binary: an older wheel rather than a build that needs compilers the host may lack
             result = subprocess.run(pip + ["install", "--target", str(PY_LIB_DIR), "--upgrade", "--quiet",
-                                           "--no-cache-dir", "--disable-pip-version-check", "--no-warn-script-location",
-                                           "paramiko"],
+                                           "--prefer-binary", "--no-cache-dir", "--disable-pip-version-check",
+                                           "--no-warn-script-location", "paramiko"],
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                     env=dict(os.environ, PIP_NO_INPUT="1"))
             if result.returncode == 0:
