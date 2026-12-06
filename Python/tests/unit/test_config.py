@@ -54,7 +54,7 @@ class ConfigLoadTest(unittest.TestCase):
         self.assertEqual(loaded, config.Config("ubuntu:24.04", "my.box", "longpassword", 2222, ("1.1.1.1", "8.8.8.8")))
         self.assertEqual(warnings, [])
 
-    def test_port_comes_from_pterodactyl(self):
+    def test_port_comes_from_the_panel(self):
         loaded, _ = self.load("OS=alpine\nHOSTNAME=box\nPASSWORD=longpassword\n", server_port="25565")
         self.assertEqual(loaded.port, 25565)
         self.assertEqual(loaded.dns, ())
@@ -72,7 +72,7 @@ class ConfigLoadTest(unittest.TestCase):
                 self.load(f"OS=alpine\nHOSTNAME=box\nPASSWORD=longpassword\nPORT={port}\n")
             self.assertIn(f"PORT={port} is not a valid port", str(caught.exception))
 
-    def test_missing_port_outside_pterodactyl(self):
+    def test_missing_port_without_a_panel(self):
         with self.assertRaises(Fatal) as caught:
             self.load("OS=alpine\nHOSTNAME=box\nPASSWORD=longpassword\n")
         self.assertIn("SERVER_PORT", str(caught.exception))

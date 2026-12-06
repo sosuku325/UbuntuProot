@@ -51,7 +51,7 @@ it('loads a valid file', () => {
   assert.deepEqual(warnings, []);
 });
 
-it('takes the port from Pterodactyl', () => {
+it('takes the port from the panel', () => {
   assert.equal(load('OS=alpine\nHOSTNAME=box\nPASSWORD=longpassword\n', '25565').config.port, 25565);
 });
 

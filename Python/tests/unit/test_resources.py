@@ -97,7 +97,7 @@ class ResourceViewTest(unittest.TestCase):
         self.assertEqual(lines["HugePages_Total"].strip(), "0")
         self.assertIn("MemTotal:         262144 kB", self.view().meminfo())
 
-    def test_pterodactyl_plan_is_shown_instead_of_its_headroom(self):
+    def test_the_panels_plan_is_shown_instead_of_its_headroom(self):
         os.environ["SERVER_MEMORY"] = "200"
         self.assertEqual(self.view().memory, 200 * MIB)
 

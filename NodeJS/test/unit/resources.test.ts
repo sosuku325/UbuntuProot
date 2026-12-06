@@ -100,7 +100,7 @@ it('shows the memory limit', () => {
   assert.match(meminfo, /^MemTotal:         262144 kB$/m);
 });
 
-it('shows the Pterodactyl plan instead of its headroom', () => {
+it("shows the panel's plan instead of its headroom", () => {
   process.env.SERVER_MEMORY = '200';
   assert.equal(view().memory, 200 * MIB);
 });
