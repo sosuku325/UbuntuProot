@@ -322,9 +322,6 @@ ARM では確認していません。ARM のサーバーでは Alpine の PRoot 
 どちらの結合テストでも `UBUNTUPROOT_TEST_OS` と `UBUNTUPROOT_TEST_DISTROS` で対象のシステムを選べます。
 `UBUNTUPROOT_TEST_NODE` は Node.js 版のサーバーを別の Node.js で動かします。
 
-新しい版を公開するには、`Python/UbuntuProot.pyz` と `NodeJS/UbuntuProot.js` を GitHub の新しいリリースに添付します。
-上のダウンロードのリンクは、常に最新のリリースを指します。
-
 ## ライセンス
 
 [MIT](LICENSE)

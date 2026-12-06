@@ -329,9 +329,6 @@ which ends with the bundled packages' licenses. In the `NodeJS` folder, with Nod
 In both versions' integration tests, `UBUNTUPROOT_TEST_OS` and `UBUNTUPROOT_TEST_DISTROS` choose the
 systems; `UBUNTUPROOT_TEST_NODE` runs the Node.js server with another Node.js.
 
-To publish a version, attach `Python/UbuntuProot.pyz` and `NodeJS/UbuntuProot.js` to a new GitHub release;
-the download links above always point to the latest one.
-
 ## License
 
 [MIT](LICENSE)
