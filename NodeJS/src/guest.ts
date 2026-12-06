@@ -8,7 +8,7 @@ import { ROOTFS_DIR, RUN_DIR } from './paths.ts';
 import type { Processes } from './process.ts';
 import type { ResourceView } from './resources.ts';
 import * as templates from './templates.ts';
-import { resolveInRoot } from './unpack.ts';
+import { remove, resolveInRoot } from './unpack.ts';
 
 export const GUEST_HOME = '/root';
 export const GUEST_PATH = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';
@@ -159,6 +159,7 @@ export class Guest {
     }
     fs.mkdirSync(path.dirname(target), { recursive: true });
     const temporary = `${target}.ubuntuproot-new`;
+    remove(temporary); // a leftover could be a link
     fs.writeFileSync(temporary, text);
     fs.chmodSync(temporary, mode);
     fs.renameSync(temporary, target); // never write through a symlink

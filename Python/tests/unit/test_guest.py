@@ -59,6 +59,10 @@ class GuestTest(unittest.TestCase):
         guest.write_file("/etc/resolv.conf", "nameserver 9.9.9.9\n")
         self.assertFalse(outside.exists())
         self.assertFalse((self.root / "etc/resolv.conf").is_symlink())
+        (self.root / "etc/hostname.ubuntuproot-new").symlink_to(outside)
+        guest.write_file("/etc/hostname", "box\n")
+        self.assertFalse(outside.exists())
+        self.assertEqual(self.read("etc/hostname"), "box\n")
 
     def test_interactive_shell_depends_on_the_shell(self):
         self.assertEqual(self.make("/bin/bash").interactive_shell(line_mode=True)[:2], ["/bin/bash", "--noediting"])

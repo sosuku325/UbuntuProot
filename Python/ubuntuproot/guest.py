@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from .config import Config
 from .output import Fatal, say, warn
 from .paths import ROOTFS_DIR, RUN_DIR
-from .unpack import resolve_in_root
+from .unpack import remove, resolve_in_root
 
 if TYPE_CHECKING:
     from .process import Processes
@@ -156,6 +156,7 @@ class Guest:
                 return
         target.parent.mkdir(parents=True, exist_ok=True)
         temporary = target.with_name(target.name + ".ubuntuproot-new")
+        remove(str(temporary))  # a leftover could be a link
         temporary.write_text(text, encoding="utf-8")
         temporary.chmod(mode)
         os.replace(temporary, target)  # never write through a symlink

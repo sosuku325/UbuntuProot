@@ -64,6 +64,10 @@ it('replaces a symlink instead of writing through it', () => {
   vps.writeFile('/etc/resolv.conf', 'nameserver 9.9.9.9\n');
   assert.ok(!fs.existsSync(outside));
   assert.ok(!fs.lstatSync(path.join(root, 'etc/resolv.conf')).isSymbolicLink());
+  fs.symlinkSync(outside, path.join(root, 'etc/hostname.ubuntuproot-new'));
+  vps.writeFile('/etc/hostname', 'box\n');
+  assert.ok(!fs.existsSync(outside));
+  assert.equal(read('etc/hostname'), 'box\n');
 });
 
 it('starts the right kind of interactive shell', () => {
