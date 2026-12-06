@@ -57,9 +57,9 @@ class SSHConnection(paramiko.ServerInterface):
     def __init__(self, server: SSHServer, ip: str):
         self.server = server
         self.ip = ip
-        self.terminals: dict = {}  # channel id -> [term, columns, rows]
+        self.terminals: dict = {}  # channel id -> term, columns, rows
         self.sessions: dict = {}   # channel id -> GuestProcess
-        self.forwards: dict = {}   # channel id -> (host, port)
+        self.forwards: dict = {}   # channel id -> host, port
 
     def get_allowed_auths(self, username):
         return "publickey,password"

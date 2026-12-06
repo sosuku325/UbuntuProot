@@ -16,7 +16,7 @@ export class PanelConsole {
   private readonly processes: Processes;
   private readonly ttyd: string | undefined;
   private shell: Shell | undefined;
-  private pending: Buffer[] | undefined = []; // typed while the shell (re)starts
+  private pending: Buffer[] | undefined = []; // typed before the shell is ready
   private stopping = false;
 
   constructor(guest: Guest, processes: Processes, ttyd: string | undefined) {

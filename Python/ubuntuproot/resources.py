@@ -52,7 +52,7 @@ class CGroup:
             return _key_values(self.chain[0] / "memory.stat")
         return {_V1_STAT[key]: value for key, value in self._v1_stat().items() if key in _V1_STAT}
 
-    def swap(self) -> tuple:  # (limit or None, usage), in bytes
+    def swap(self) -> tuple:  # limit, usage in bytes
         if self.chain:
             limit = _smallest(_number(folder / "memory.swap.max") for folder in self.chain)
             return limit, _number(self.chain[0] / "memory.swap.current") or 0
@@ -76,7 +76,7 @@ class CGroup:
         quota, period = _number(cpu / "cpu.cfs_quota_us"), _number(cpu / "cpu.cfs_period_us")
         return quota / period if quota and quota > 0 and period else None
 
-    def cpu_time(self) -> tuple | None:  # (user, system) in microseconds
+    def cpu_time(self) -> tuple | None:  # user, system in microseconds
         if self.chain:
             stat = _key_values(self.chain[0] / "cpu.stat")
             return (stat["user_usec"], stat["system_usec"]) if "user_usec" in stat else None
@@ -131,7 +131,7 @@ class ResourceView:
         self._load = [0.0, 0.0, 0.0]
         self._tasks = (0, 0, 0)  # running, blocked, all
         self.files = {}  # guest path -> name in the folder
-        self._host_binds = []  # (host path, guest path)
+        self._host_binds = []  # host path, guest path
         if self.memory is not None:
             self.files["/proc/meminfo"] = "meminfo"
         if self.cpu_limited:

@@ -23,7 +23,7 @@ class PanelConsole:
         self.guest = guest
         self.processes = processes
         self._session = None
-        self._pending: list = []  # typed while the shell (re)starts
+        self._pending: list = []  # typed before the shell is ready
         self._lock = threading.Lock()
         self._saved_mode = None
         self._stopping = threading.Event()
