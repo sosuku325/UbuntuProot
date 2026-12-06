@@ -32,7 +32,7 @@ export async function ensureRootfs(config: Config, arch: Arch): Promise<void> {
   if (installed && normalize(installed) !== normalize(config.os)) {
     throw new Fatal(
       `This VPS was installed from ${installed}, but .env now says OS=${config.os}.\n` +
-        '  To switch, delete the folder vps/rootfs (this erases everything inside the VPS).\n' +
+        '  To switch, delete the folder vps/rootfs. This erases everything inside the VPS.\n' +
         `  To keep the current system, set OS=${installed} again.`,
     );
   }

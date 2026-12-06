@@ -77,7 +77,7 @@ class Registry:
         try:
             return json.loads(body), digest
         except ValueError:
-            raise ValueError("the registry sent an unexpected answer (not an image manifest)") from None
+            raise ValueError("the registry did not send an image manifest") from None
 
     def blob(self, digest: str) -> bytes:
         with self._open("blobs/" + digest) as response:

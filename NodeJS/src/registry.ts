@@ -89,7 +89,7 @@ class Registry implements ManifestSource {
     try {
       return [JSON.parse(body.toString('utf8')) as Manifest, digest];
     } catch {
-      throw new Error('the registry sent an unexpected answer (not an image manifest)');
+      throw new Error('the registry did not send an image manifest');
     }
   }
 

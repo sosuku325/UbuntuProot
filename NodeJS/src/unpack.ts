@@ -288,7 +288,7 @@ function parseHeader(block: Buffer) {
     signed += byte > 127 ? byte - 256 : byte;
   }
   const checksum = parseNumber(block, 148, 8);
-  if (checksum !== unsigned && checksum !== signed) throw new Error('not a valid tar archive (bad header checksum)');
+  if (checksum !== unsigned && checksum !== signed) throw new Error('bad tar header checksum');
   let name = cString(block.subarray(0, 100));
   if (block.toString('latin1', 257, 263) === 'ustar\0') {
     const prefix = cString(block.subarray(345, 500));

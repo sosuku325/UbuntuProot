@@ -28,7 +28,7 @@ def ensure(config: Config, arch: Arch) -> None:
     installed = state.get("os")
     if installed and _normalize(installed) != _normalize(config.os):
         raise Fatal(f"This VPS was installed from {installed}, but .env now says OS={config.os}.\n"
-                    f"  To switch, delete the folder vps/rootfs (this erases everything inside the VPS).\n"
+                    "  To switch, delete the folder vps/rootfs. This erases everything inside the VPS.\n"
                     f"  To keep the current system, set OS={installed} again.")
     if not installed:
         _write_state(dict(state, os=config.os))
