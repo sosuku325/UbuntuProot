@@ -257,7 +257,7 @@ memory and CPU view, installing packages, stopping, restarting and `rc.local`.
 
 | Version | Tested with |
 |---|---|
-| Python | 3.8 to 3.15. The code also supports 3.7, which was not tested. |
+| Python | 3.7 to 3.15 |
 | Node.js | 18, 20, 22, 24, 26 |
 
 ARM was not tested. ARM servers get Alpine's PRoot 5.4, as 5.5 is published for x86_64 only; on x86_64,
