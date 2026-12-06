@@ -9,9 +9,10 @@
 </div>
 
 UbuntuProot runs a real Linux distribution such as Ubuntu, Debian, Alpine, Arch or Fedora inside a
-[Pterodactyl](https://pterodactyl.io/) Python or Node.js server, or on any Linux machine, using
-[PRoot](https://proot-me.github.io/). SSH, SFTP and a browser terminal share the one port you were given,
-and the panel console becomes a root shell.
+Python or Node.js server from a hosting panel such as [Pterodactyl](https://pterodactyl.io/) or
+[Pelican](https://pelican.dev/), or on any Linux machine, using [PRoot](https://proot-me.github.io/).
+SSH, SFTP and a browser terminal share the one port you were given, and the panel console becomes a
+root shell.
 
 There are two equivalent versions. Use the one your server runs:
 
@@ -51,10 +52,10 @@ Both use the same `.env` and `vps/` folder, so you can switch at any time.
 - **Disk:** 30 MB for the Python version with paramiko or 4 MB for the Node.js version, plus the OS:
   Alpine ≈ 10 MB, Ubuntu ≈ 110 MB, Debian ≈ 120 MB.
 
-## Quick start on Pterodactyl
+## Quick start on a hosting panel
 
-1. Create a server with a **Python** or **Node.js** egg, and upload the file for your egg.
-2. Under **Startup**, set the file to run:
+1. Create a **Python** or **Node.js** server and upload the file for it.
+2. Set the file to run, for example under **Startup** on Pterodactyl:
    - Python egg: *App py file* = `UbuntuProot.pyz`. If only names ending in `.py` are accepted, rename
      the file to `UbuntuProot.py`.
    - Node.js egg: *Main file* = `UbuntuProot.js`.
@@ -67,7 +68,7 @@ Both use the same `.env` and `vps/` folder, so you can switch at any time.
    HOSTNAME=myvps
    # Required: root's password for SSH, SFTP and the web terminal
    PASSWORD=
-   # Empty on Pterodactyl. Elsewhere: the port to use
+   # Empty: the panel's SERVER_PORT. Elsewhere: the port to use
    PORT=
    # Empty: the host's DNS. Example: 1.1.1.1,8.8.8.8
    DNS=
@@ -99,7 +100,7 @@ and set `PORT` as well in the `.env` it creates.
 | `OS` | yes | The system to install. See [Choosing the OS](#choosing-the-os). |
 | `HOSTNAME` | yes | Host name in the VPS: the prompt, `hostname` and `/etc/hostname`. |
 | `PASSWORD` | yes | `root`'s password for SSH, SFTP and the web terminal. |
-| `PORT` | not on Pterodactyl | Port for SSH and the web terminal. Empty: Pterodactyl's `SERVER_PORT`. |
+| `PORT` | unless the panel sets `SERVER_PORT` | Port for SSH and the web terminal. Empty: `SERVER_PORT`, as Pterodactyl and Pelican set it. |
 | `DNS` | no | DNS servers separated by commas, such as `1.1.1.1,8.8.8.8`. Empty: the host's. |
 
 Save `.env` as UTF-8. A `#` after a space starts a comment, so quote values that contain one. All problems
@@ -135,7 +136,7 @@ See [Tested systems](#tested-systems).
 | SSH | `ssh root@<address> -p <port>`, with the password or a key in `/root/.ssh/authorized_keys` |
 | SFTP | FileZilla, WinSCP, `sftp -P <port> root@<address>`, `scp -P <port> …` |
 | Web terminal | Open `http://<address>:<port>` and log in as `root` |
-| Panel console | Type commands into the Pterodactyl console; they run as root |
+| Panel console | Type commands into the panel's console; they run as root |
 | Port forwarding | `ssh -L 8080:127.0.0.1:80 root@<address> -p <port>` reaches a service in the VPS |
 
 The panel console sends whole lines and shows output only line by line, so use SSH or the web terminal
@@ -160,7 +161,7 @@ There is no systemd in PRoot, so `systemctl enable` does nothing. Instead:
 
   It runs as root at every start and logs to `/var/log/rc.local.log`.
 
-Stopping the Pterodactyl server stops every program in the VPS.
+Stopping the server stops every program in the VPS.
 
 ## Files
 
@@ -185,7 +186,7 @@ Running without root inside a container means:
 - **No systemd or `systemctl`.** Use `nohup` or `/etc/rc.local`.
 - **The kernel's host name stays.** The prompt, `hostname`, `/etc/hostname` and `/etc/hosts` show
   `HOSTNAME`, but `uname -n` shows the container's name.
-- **Disk size and uptime are the host's.** The container is never told its disk limit, which Pterodactyl
+- **Disk size and uptime are the host's.** The container is never told its disk limit, which the panel
   enforces from outside, so `df` shows the host's disk; `uptime` shows the machine's.
 - **A few tools ask the kernel directly.** On Alpine, BusyBox's `free` and `nproc` show the host's memory
   and CPUs; `apk add procps-ng coreutils` installs versions that show the limits.
@@ -203,15 +204,15 @@ Running without root inside a container means:
 |---|---|
 | `Please fix .env: …` | Correct the listed problems and start again. |
 | `.env must be saved as UTF-8` | Save it as UTF-8, as the panel's file editor does. |
-| `UbuntuProot needs Node.js 18 or newer` | Pick a newer image under *Startup* → *Docker Image*, or use the Python version. |
-| `Cannot listen on port …` | Use the server's allocated port, or leave `PORT` unset on Pterodactyl. |
+| `UbuntuProot needs Node.js 18 or newer` | Choose a newer Node.js in the panel, under *Startup* → *Docker Image* on Pterodactyl, or use the Python version. |
+| `Cannot listen on port …` | Use the server's allocated port, or leave `PORT` empty if the panel sets `SERVER_PORT`. |
 | `This VPS was installed from …` | `OS` changed after installation. Set it back, or delete `vps/rootfs` to reinstall. |
 | `Image … was not found or is private` | Check the image name and tag on Docker Hub. |
 | `… has no build for this CPU` | The image does not support your CPU; the message lists the ones it does. |
 | `PRoot could not start the system` | The system is too old for this kernel; choose a newer version. |
 | SSH warns `REMOTE HOST IDENTIFICATION HAS CHANGED` | The host keys were recreated, for example after deleting `vps/`. Remove the old line from `~/.ssh/known_hosts`. |
 | The panel shows earlier output again, sometimes with timestamps | Some panels replay the container's log when the console reconnects; it was printed once. |
-| The panel keeps showing "Starting" | The egg's "startup done" text differs from UbuntuProot's output. Everything works; a panel admin can set it to `Ready:`. |
+| The panel keeps showing "Starting" | The panel waits for a "startup done" text that UbuntuProot doesn't print. Everything works; a panel admin can set that text to `Ready:`, in the egg on Pterodactyl. |
 | `UbuntuProot is already running from this folder` | Another copy, Python or Node.js, is still running. Stop it first. |
 
 ## How it works
@@ -269,7 +270,7 @@ that build also ran Ubuntu 24.04, 25.10, 26.04 and Debian 13 without problems.
 
 ## Security notes
 
-- Everything in the VPS runs as the Pterodactyl server's user. "root" inside is not real root.
+- Everything in the VPS runs as the server's own user. "root" inside is not real root.
 - After 10 failed password logins within 10 minutes, the address is blocked for 15 minutes.
   SSH connections that don't log in within 2 minutes are closed, and one address may hold at most 16
   connections, 64 in all.

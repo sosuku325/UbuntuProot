@@ -10,7 +10,7 @@ export function env(): string {
     'HOSTNAME=myvps',
     "# Required: root's password for SSH, SFTP and the web terminal",
     'PASSWORD=',
-    '# Empty on Pterodactyl. Elsewhere: the port to use',
+    "# Empty: the panel's SERVER_PORT. Elsewhere: the port to use",
     'PORT=',
     "# Empty: the host's DNS. Example: 1.1.1.1,8.8.8.8",
     'DNS=',

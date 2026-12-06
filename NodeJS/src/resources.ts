@@ -345,7 +345,7 @@ export class ResourceView {
 
   private memoryLimit(): number | undefined {
     let limit = this.cgroup.memoryLimit();
-    const planned = process.env.SERVER_MEMORY ?? ''; // Pterodactyl's plan in MiB, below its hard limit
+    const planned = process.env.SERVER_MEMORY ?? ''; // the panel's plan in MiB, below its hard limit
     if (/^\d+$/.test(planned) && Number(planned) > 0) limit = Math.min(limit ?? Infinity, Number(planned) * MIB);
     const host = (keyValues(read(path.join(this.proc, 'meminfo'))).get('MemTotal') ?? 0) * 1024;
     return limit !== undefined && (!host || limit < host) ? limit : undefined;

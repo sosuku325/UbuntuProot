@@ -48,7 +48,7 @@ class Config:
         password = env.get("PASSWORD", "")
         if not password:
             problems.append("PASSWORD is empty")
-        port_text = env.get("PORT") or os.environ.get("SERVER_PORT", "")  # set by Pterodactyl
+        port_text = env.get("PORT") or os.environ.get("SERVER_PORT", "")  # set by panels such as Pterodactyl
         port = int(port_text) if re.fullmatch(r"[0-9]+", port_text) else 0
         if not 0 < port < 65536:
             problems.append(f"PORT={port_text} is not a valid port" if port_text else

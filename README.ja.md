@@ -8,9 +8,10 @@
 
 </div>
 
-UbuntuProot は、[Pterodactyl](https://pterodactyl.io/) の Python・Node.js サーバーや任意の Linux マシンの中で、
-Ubuntu・Debian・Alpine・Arch・Fedora などの本物の Linux を [PRoot](https://proot-me.github.io/) で動かします。
-割り当てられた1つのポートで SSH・SFTP・ブラウザ用ターミナルが使え、パネルのコンソールは root シェルになります。
+UbuntuProot は、[Pterodactyl](https://pterodactyl.io/) や [Pelican](https://pelican.dev/) などのホスティングパネルの
+Python・Node.js サーバーや任意の Linux マシンの中で、Ubuntu・Debian・Alpine・Arch・Fedora などの本物の Linux を
+[PRoot](https://proot-me.github.io/) で動かします。割り当てられた1つのポートで SSH・SFTP・ブラウザ用ターミナルが使え、
+パネルのコンソールは root シェルになります。
 
 同じ機能の2つのバージョンがあります。サーバーで動かせる方を使ってください：
 
@@ -47,10 +48,10 @@ Ubuntu・Debian・Alpine・Arch・Fedora などの本物の Linux を [PRoot](ht
 - **ディスク：** 本体は Python 版が paramiko 込みで約 30 MB、Node.js 版が約 4 MB。これに OS の分が加わります：
   Alpine 約 10 MB、Ubuntu 約 110 MB、Debian 約 120 MB。
 
-## Pterodactyl でのはじめかた
+## ホスティングパネルでのはじめかた
 
-1. **Python** か **Node.js** の egg でサーバーを作り、egg に合ったファイルをアップロードします。
-2. **Startup** で実行するファイルを指定します：
+1. **Python** か **Node.js** のサーバーを作り、それに合ったファイルをアップロードします。
+2. 実行するファイルを指定します。たとえば Pterodactyl では **Startup** で：
    - Python の egg：*App py file* を `UbuntuProot.pyz` に。`.py` で終わる名前しか受け付けない場合は、
      ファイル名を `UbuntuProot.py` に変えてください。
    - Node.js の egg：*Main file* を `UbuntuProot.js` に。
@@ -63,7 +64,7 @@ Ubuntu・Debian・Alpine・Arch・Fedora などの本物の Linux を [PRoot](ht
    HOSTNAME=myvps
    # Required: root's password for SSH, SFTP and the web terminal
    PASSWORD=
-   # Empty on Pterodactyl. Elsewhere: the port to use
+   # Empty: the panel's SERVER_PORT. Elsewhere: the port to use
    PORT=
    # Empty: the host's DNS. Example: 1.1.1.1,8.8.8.8
    DNS=
@@ -85,7 +86,7 @@ Ubuntu・Debian・Alpine・Arch・Fedora などの本物の Linux を [PRoot](ht
 5. `ssh root@<アドレス> -p <ポート>` で接続するか、ブラウザで `http://<アドレス>:<ポート>` を開くか、
    パネルのコンソールにコマンドを入力します。
 
-Pterodactyl 以外の Linux では、専用のフォルダで `python3 UbuntuProot.pyz` か `node UbuntuProot.js` を実行し、
+パネルを使わない Linux では、専用のフォルダで `python3 UbuntuProot.pyz` か `node UbuntuProot.js` を実行し、
 作られた `.env` に `PORT` も書きます。
 
 ## 設定ファイル `.env`
@@ -95,7 +96,7 @@ Pterodactyl 以外の Linux では、専用のフォルダで `python3 UbuntuPro
 | `OS` | はい | インストールするシステム。[OS の選び方](#os-の選び方)を参照。 |
 | `HOSTNAME` | はい | VPS 内のホスト名。プロンプト、`hostname`、`/etc/hostname` に使います。 |
 | `PASSWORD` | はい | SSH・SFTP・Web ターミナルで使う `root` のパスワード。 |
-| `PORT` | Pterodactyl では不要 | SSH と Web ターミナルのポート。書かなければ Pterodactyl の `SERVER_PORT`。 |
+| `PORT` | パネルが `SERVER_PORT` を渡すなら不要 | SSH と Web ターミナルのポート。書かなければ、Pterodactyl や Pelican が渡す `SERVER_PORT`。 |
 | `DNS` | いいえ | DNS サーバーをカンマ区切りで。例：`1.1.1.1,8.8.8.8`。書かなければホストの DNS。 |
 
 `.env` は UTF-8 で保存してください。空白のあとの `#` から先はコメントになるので、そうした `#` を含む値は
@@ -131,7 +132,7 @@ Pterodactyl 以外の Linux では、専用のフォルダで `python3 UbuntuPro
 | SSH | `ssh root@<アドレス> -p <ポート>`。パスワードか、`/root/.ssh/authorized_keys` の鍵 |
 | SFTP | FileZilla、WinSCP、`sftp -P <ポート> root@<アドレス>`、`scp -P <ポート> …` |
 | Web ターミナル | `http://<アドレス>:<ポート>` を開き、`root` でログイン |
-| パネルのコンソール | Pterodactyl のコンソールにコマンドを入力。root で実行されます |
+| パネルのコンソール | パネルのコンソールにコマンドを入力。root で実行されます |
 | ポート転送 | `ssh -L 8080:127.0.0.1:80 root@<アドレス> -p <ポート>` で VPS 内のサービスに届きます |
 
 パネルのコンソールは1行ずつ送信し、出力も行単位でしか表示しないため、`vim` や `top` などの全画面のプログラムや
@@ -156,7 +157,7 @@ PRoot の中には systemd がないので、`systemctl enable` は効きませ�
 
   毎回の起動時に root で実行され、出力は `/var/log/rc.local.log` に残ります。
 
-Pterodactyl のサーバーを停止すると、VPS 内のプログラムもすべて止まります。
+サーバーを停止すると、VPS 内のプログラムもすべて止まります。
 
 ## ファイル構成
 
@@ -181,7 +182,7 @@ root 権限なしでコンテナ内で動かすための制限です：
 - **systemd や `systemctl` は使えません。** `nohup` か `/etc/rc.local` を使ってください。
 - **カーネルのホスト名は変わりません。** プロンプト、`hostname`、`/etc/hostname`、`/etc/hosts` は `HOSTNAME` に
   なりますが、`uname -n` はコンテナの名前のままです。
-- **ディスク容量と起動時間はホストのものです。** ディスクの上限は Pterodactyl が外側で制限していてコンテナには
+- **ディスク容量と起動時間はホストのものです。** ディスクの上限はパネルが外側で制限していてコンテナには
   知らされないため、`df` はホストのディスクを表示し、`uptime` はマシンの起動時間を表示します。
 - **カーネルに直接問い合わせるツールもあります。** Alpine の BusyBox の `free` と `nproc` はホストのメモリと CPU を
   表示します。`apk add procps-ng coreutils` で上限を表示する版が入ります。
@@ -198,15 +199,15 @@ root 権限なしでコンテナ内で動かすための制限です：
 |---|---|
 | `Please fix .env: …` | 表示された問題を直して、起動し直してください。 |
 | `.env must be saved as UTF-8` | UTF-8 で保存してください。パネルのファイルエディタは UTF-8 で保存します。 |
-| `UbuntuProot needs Node.js 18 or newer` | *Startup* → *Docker Image* で新しいイメージを選ぶか、Python 版を使ってください。 |
-| `Cannot listen on port …` | サーバーに割り当てられたポートを使うか、Pterodactyl では `PORT` を書かないでください。 |
+| `UbuntuProot needs Node.js 18 or newer` | パネルで新しい Node.js を選ぶか、Python 版を使ってください。Pterodactyl では *Startup* → *Docker Image* で選べます。 |
+| `Cannot listen on port …` | サーバーに割り当てられたポートを使うか、パネルが `SERVER_PORT` を渡すなら `PORT` を空にしてください。 |
 | `This VPS was installed from …` | インストール後に `OS` が変わっています。元に戻すか、`vps/rootfs` を削除して入れ直してください。 |
 | `Image … was not found or is private` | Docker Hub でイメージ名とタグを確認してください。 |
 | `… has no build for this CPU` | そのイメージはこの CPU に対応していません。対応する CPU がメッセージに出ます。 |
 | `PRoot could not start the system` | このカーネルには古すぎるシステムです。新しいバージョンを選んでください。 |
 | SSH で `REMOTE HOST IDENTIFICATION HAS CHANGED` | `vps/` を削除したなどでホスト鍵が作り直されました。`~/.ssh/known_hosts` の該当行を削除してください。 |
 | 以前の出力が時刻付きなどでもう一度表示される | コンソールの再接続時にコンテナのログを再表示するパネルがあります。出力されたのは1回だけです。 |
-| パネルの表示が「Starting」のまま | egg の起動完了の文字列が UbuntuProot の出力と違うだけで、動作に問題はありません。パネル管理者が `Ready:` にすると直ります。 |
+| パネルの表示が「Starting」のまま | パネルが待つ起動完了の文字列を UbuntuProot が出さないだけで、動作に問題はありません。パネル管理者がその文字列を `Ready:` にすると直ります。Pterodactyl では egg で設定します。 |
 | `UbuntuProot is already running from this folder` | Python 版か Node.js 版の別の UbuntuProot がまだ動いています。先に停止してください。 |
 
 ## しくみ
@@ -263,7 +264,7 @@ ARM では確認していません。ARM のサーバーでは Alpine の PRoot 
 
 ## セキュリティについて
 
-- VPS 内のものはすべて Pterodactyl サーバー自身のユーザーとして動きます。中の「root」は本物の root ではありません。
+- VPS 内のものはすべて、サーバー自身のユーザーとして動きます。中の「root」は本物の root ではありません。
 - 10 分以内にパスワードを 10 回間違えた接続元は、15 分間ブロックされます。2 分以内にログインしない SSH 接続は切断し、
   1つの接続元からの同時接続は 16 まで、全体で 64 までです。
 - `PASSWORD` は長くランダムなものにするか、`/root/.ssh/authorized_keys` の SSH 鍵を使ってください。このファイルの

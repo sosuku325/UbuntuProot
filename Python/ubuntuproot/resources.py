@@ -322,7 +322,7 @@ class ResourceView:
 
     def _memory_limit(self) -> int | None:
         limit = self.cgroup.memory_limit()
-        planned = os.environ.get("SERVER_MEMORY", "")  # Pterodactyl's plan in MiB, below its hard limit
+        planned = os.environ.get("SERVER_MEMORY", "")  # the panel's plan in MiB, below its hard limit
         if planned.isdigit() and int(planned) > 0:
             limit = min(limit or math.inf, int(planned) * 1048576)
         host = _key_values_text(_read(self.proc / "meminfo")).get("MemTotal", 0) * 1024

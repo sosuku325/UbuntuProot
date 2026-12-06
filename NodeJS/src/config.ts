@@ -35,7 +35,7 @@ export function loadConfig(file: string): Config {
   if (!HOSTNAME.test(hostname)) problems.push('HOSTNAME must be a valid host name. Example: HOSTNAME=myvps');
   const password = env.get('PASSWORD') ?? '';
   if (!password) problems.push('PASSWORD is empty');
-  const portText = env.get('PORT') || process.env.SERVER_PORT || ''; // SERVER_PORT is set by Pterodactyl
+  const portText = env.get('PORT') || process.env.SERVER_PORT || ''; // set by panels such as Pterodactyl
   const port = /^\d+$/.test(portText) ? Number(portText) : 0;
   if (port < 1 || port > 65535) {
     problems.push(portText ? `PORT=${portText} is not a valid port` : 'PORT is empty and the host does not provide SERVER_PORT');
