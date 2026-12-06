@@ -34,7 +34,7 @@ Both use the same `.env` and `vps/` folder, so you can switch at any time.
   archive mirrors, and `apt` retries failed downloads on every release.
 - **Downloads everything itself:** PRoot, ttyd, the OS, and paramiko for the Python version.
   Published checksums are verified, and mirrors are tried when a source fails.
-- **Settings live in `.env` only.**
+- **Settings live in `.env` only.** The first start creates it with every setting.
 - **Behaves like a server.** `nohup` jobs keep running after logout, `/etc/rc.local` runs at every start,
   and Ctrl+C, job control and window resizing work.
 - **Careful with security.** Repeated failed logins are blocked, package signatures stay checked and the
@@ -49,33 +49,39 @@ Both use the same `.env` and `vps/` folder, so you can switch at any time.
 - **Memory:** 256 MB is enough. Idle use is about 45 MB for the Python version and 75–90 MB for the
   Node.js version.
 - **Disk:** 30 MB for the Python version with paramiko or 4 MB for the Node.js version, plus the OS:
-  Alpine ≈ 10 MB, Ubuntu ≈ 85 MB, Debian ≈ 120 MB.
+  Alpine ≈ 10 MB, Ubuntu ≈ 110 MB, Debian ≈ 120 MB.
 
 ## Quick start on Pterodactyl
 
-1. Create a server with a **Python** or **Node.js** egg.
-2. Upload the file for your egg and create a file named `.env`:
-
-   ```ini
-   OS=ubuntu:24.04
-   HOSTNAME=myvps
-   PASSWORD=a-long-random-password
-   ```
-
-   Leave `PORT` unset: the server's port is used.
-3. Under **Startup**, set the file to run:
+1. Create a server with a **Python** or **Node.js** egg, and upload the file for your egg.
+2. Under **Startup**, set the file to run:
    - Python egg: *App py file* = `UbuntuProot.pyz`. If only names ending in `.py` are accepted, rename
      the file to `UbuntuProot.py`.
    - Node.js egg: *Main file* = `UbuntuProot.js`.
-4. Start the server. The first start downloads everything, usually within a minute:
+3. Start the server. The first start creates `.env` and stops:
+
+   ```ini
+   # UbuntuProot settings: restart the server after a change
+   # Any container image, such as debian:13 or alpine
+   OS=ubuntu:26.04
+   HOSTNAME=myvps
+   # Required: root's password for SSH, SFTP and the web terminal
+   PASSWORD=
+   # Empty on Pterodactyl. Elsewhere: the port to use
+   PORT=
+   # Empty: the host's DNS. Example: 1.1.1.1,8.8.8.8
+   DNS=
+   ```
+
+4. Set `PASSWORD` in `.env` and start the server again. It downloads everything, usually within a minute:
 
    ```text
    [vps] Installing paramiko…
    [vps] Downloading PRoot…
-   [vps] Downloading ubuntu:24.04 (amd64, 30 MB)…
+   [vps] Downloading ubuntu:26.04 (amd64, 42 MB)…
    [vps] Downloading ttyd…
    [vps] Inside the VPS, free, top and similar tools show its limits: 256 MiB memory, 1 CPU at 20%.
-   [vps] Ready: Ubuntu 24.04.5 LTS. SSH/SFTP: ssh root@203.0.113.10 -p 25565  Web: http://203.0.113.10:25565
+   [vps] Ready: Ubuntu 26.04.1 LTS. SSH/SFTP: ssh root@203.0.113.10 -p 25565  Web: http://203.0.113.10:25565
    [vps] This console is a root shell of the VPS: type commands here.
    ```
 
@@ -83,8 +89,8 @@ Both use the same `.env` and `vps/` folder, so you can switch at any time.
 5. Connect with `ssh root@<address> -p <port>`, open `http://<address>:<port>` in a browser, or type
    commands into the panel console.
 
-On any other Linux machine, put the file and `.env` in a folder, add `PORT` to `.env`, and run
-`python3 UbuntuProot.pyz` or `node UbuntuProot.js`.
+On any other Linux machine, run `python3 UbuntuProot.pyz` or `node UbuntuProot.js` in a folder of its own,
+and set `PORT` as well in the `.env` it creates.
 
 ## Settings in `.env`
 
@@ -93,12 +99,11 @@ On any other Linux machine, put the file and `.env` in a folder, add `PORT` to `
 | `OS` | yes | The system to install. See [Choosing the OS](#choosing-the-os). |
 | `HOSTNAME` | yes | Host name in the VPS: the prompt, `hostname` and `/etc/hostname`. |
 | `PASSWORD` | yes | `root`'s password for SSH, SFTP and the web terminal. |
-| `PORT` | not on Pterodactyl | Port for SSH and the web terminal. Unset: Pterodactyl's `SERVER_PORT`. |
-| `DNS` | no | DNS servers separated by commas, such as `1.1.1.1,8.8.8.8`. Unset: the host's. |
+| `PORT` | not on Pterodactyl | Port for SSH and the web terminal. Empty: Pterodactyl's `SERVER_PORT`. |
+| `DNS` | no | DNS servers separated by commas, such as `1.1.1.1,8.8.8.8`. Empty: the host's. |
 
-[`.env.example`](Python/.env.example) lists them. Save `.env` as UTF-8. A `#` after a space starts a comment,
-so quote values that contain one. All problems are reported at once when the server starts, with a hint
-for misspelt names.
+Save `.env` as UTF-8. A `#` after a space starts a comment, so quote values that contain one. All problems
+are reported at once when the server starts, with a hint for misspelt names.
 
 ## Choosing the OS
 
@@ -161,7 +166,7 @@ Stopping the Pterodactyl server stops every program in the VPS.
 
 ```text
 UbuntuProot.pyz or UbuntuProot.js
-.env                  your settings
+.env                  your settings, created at the first start
 vps/                  everything UbuntuProot creates
 ├── rootfs/           the VPS's "/", also reachable through the panel's file manager
 ├── bin/              proot and ttyd
@@ -196,7 +201,6 @@ Running without root inside a container means:
 
 | Message | Fix |
 |---|---|
-| `.env not found` | Create `.env` next to `UbuntuProot.pyz` / `UbuntuProot.js`. |
 | `Please fix .env: …` | Correct the listed problems and start again. |
 | `.env must be saved as UTF-8` | Save it as UTF-8, as the panel's file editor does. |
 | `UbuntuProot needs Node.js 18 or newer` | Pick a newer image under *Startup* → *Docker Image*, or use the Python version. |

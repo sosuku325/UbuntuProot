@@ -33,7 +33,7 @@ Ubuntu・Debian・Alpine・Arch・Fedora などの本物の Linux を [PRoot](ht
   切り替え、`apt` は失敗したダウンロードをどのリリースでもやり直します。
 - **必要なものは自動でダウンロード。** PRoot、ttyd、OS、Python 版ではさらに paramiko。公開されているチェックサムは照合し、
   取得に失敗したらミラーを使います。
-- **設定は `.env` だけ。**
+- **設定は `.env` だけ。** 初回の起動で、すべての設定を書いた `.env` が作られます。
 - **サーバーとして自然に動く。** `nohup` のジョブはログアウト後も動き続け、`/etc/rc.local` は毎回の起動時に実行されます。
   Ctrl+C、ジョブ制御、ウィンドウサイズの変更も使えます。
 - **セキュリティに配慮。** ログイン失敗が続く接続元はブロックし、パッケージの署名検証は有効のまま、パスワードは表示しません。
@@ -45,33 +45,39 @@ Ubuntu・Debian・Alpine・Arch・Fedora などの本物の Linux を [PRoot](ht
 - Python 3.7 以上、または Node.js 18 以上。初回起動時はインターネット接続が必要です。
 - **メモリ：** 256 MB で足ります。待機中は Python 版が約 45 MB、Node.js 版が約 75〜90 MB です。
 - **ディスク：** 本体は Python 版が paramiko 込みで約 30 MB、Node.js 版が約 4 MB。これに OS の分が加わります：
-  Alpine 約 10 MB、Ubuntu 約 85 MB、Debian 約 120 MB。
+  Alpine 約 10 MB、Ubuntu 約 110 MB、Debian 約 120 MB。
 
 ## Pterodactyl でのはじめかた
 
-1. **Python** か **Node.js** の egg でサーバーを作ります。
-2. egg に合ったファイルをアップロードし、`.env` というファイルを作ります：
-
-   ```ini
-   OS=ubuntu:24.04
-   HOSTNAME=myvps
-   PASSWORD=長くてランダムなパスワード
-   ```
-
-   `PORT` は書かなくて構いません。サーバーのポートを使います。
-3. **Startup** で実行するファイルを指定します：
+1. **Python** か **Node.js** の egg でサーバーを作り、egg に合ったファイルをアップロードします。
+2. **Startup** で実行するファイルを指定します：
    - Python の egg：*App py file* を `UbuntuProot.pyz` に。`.py` で終わる名前しか受け付けない場合は、
      ファイル名を `UbuntuProot.py` に変えてください。
    - Node.js の egg：*Main file* を `UbuntuProot.js` に。
-4. サーバーを起動します。初回はすべてをダウンロードします。通常1分以内です：
+3. サーバーを起動します。初回は `.env` を作って止まります：
+
+   ```ini
+   # UbuntuProot settings: restart the server after a change
+   # Any container image, such as debian:13 or alpine
+   OS=ubuntu:26.04
+   HOSTNAME=myvps
+   # Required: root's password for SSH, SFTP and the web terminal
+   PASSWORD=
+   # Empty on Pterodactyl. Elsewhere: the port to use
+   PORT=
+   # Empty: the host's DNS. Example: 1.1.1.1,8.8.8.8
+   DNS=
+   ```
+
+4. `.env` の `PASSWORD` を書いて、もう一度起動します。すべてをダウンロードします。通常1分以内です：
 
    ```text
    [vps] Installing paramiko…
    [vps] Downloading PRoot…
-   [vps] Downloading ubuntu:24.04 (amd64, 30 MB)…
+   [vps] Downloading ubuntu:26.04 (amd64, 42 MB)…
    [vps] Downloading ttyd…
    [vps] Inside the VPS, free, top and similar tools show its limits: 256 MiB memory, 1 CPU at 20%.
-   [vps] Ready: Ubuntu 24.04.5 LTS. SSH/SFTP: ssh root@203.0.113.10 -p 25565  Web: http://203.0.113.10:25565
+   [vps] Ready: Ubuntu 26.04.1 LTS. SSH/SFTP: ssh root@203.0.113.10 -p 25565  Web: http://203.0.113.10:25565
    [vps] This console is a root shell of the VPS: type commands here.
    ```
 
@@ -79,8 +85,8 @@ Ubuntu・Debian・Alpine・Arch・Fedora などの本物の Linux を [PRoot](ht
 5. `ssh root@<アドレス> -p <ポート>` で接続するか、ブラウザで `http://<アドレス>:<ポート>` を開くか、
    パネルのコンソールにコマンドを入力します。
 
-Pterodactyl 以外の Linux では、ファイルと `.env` を同じフォルダに置き、`.env` に `PORT` を書いて
-`python3 UbuntuProot.pyz` か `node UbuntuProot.js` を実行します。
+Pterodactyl 以外の Linux では、専用のフォルダで `python3 UbuntuProot.pyz` か `node UbuntuProot.js` を実行し、
+作られた `.env` に `PORT` も書きます。
 
 ## 設定ファイル `.env`
 
@@ -92,9 +98,8 @@ Pterodactyl 以外の Linux では、ファイルと `.env` を同じフォル�
 | `PORT` | Pterodactyl では不要 | SSH と Web ターミナルのポート。書かなければ Pterodactyl の `SERVER_PORT`。 |
 | `DNS` | いいえ | DNS サーバーをカンマ区切りで。例：`1.1.1.1,8.8.8.8`。書かなければホストの DNS。 |
 
-一覧は [`.env.example`](Python/.env.example) にもあります。`.env` は UTF-8 で保存してください。空白のあとの `#` から先は
-コメントになるので、そうした `#` を含む値は引用符で囲みます。設定の問題は起動時にまとめて表示され、
-設定名の打ち間違いには候補が出ます。
+`.env` は UTF-8 で保存してください。空白のあとの `#` から先はコメントになるので、そうした `#` を含む値は
+引用符で囲みます。設定の問題は起動時にまとめて表示され、設定名の打ち間違いには候補が出ます。
 
 ## OS の選び方
 
@@ -157,7 +162,7 @@ Pterodactyl のサーバーを停止すると、VPS 内のプログラムもす�
 
 ```text
 UbuntuProot.pyz または UbuntuProot.js
-.env                  設定
+.env                  設定。初回の起動で作られます
 vps/                  UbuntuProot が作るものはすべてここ
 ├── rootfs/           VPS の "/"。パネルのファイルマネージャーからも触れます
 ├── bin/              proot と ttyd
@@ -191,7 +196,6 @@ root 権限なしでコンテナ内で動かすための制限です：
 
 | メッセージ | 対処 |
 |---|---|
-| `.env not found` | `UbuntuProot.pyz` / `UbuntuProot.js` と同じ場所に `.env` を作ってください。 |
 | `Please fix .env: …` | 表示された問題を直して、起動し直してください。 |
 | `.env must be saved as UTF-8` | UTF-8 で保存してください。パネルのファイルエディタは UTF-8 で保存します。 |
 | `UbuntuProot needs Node.js 18 or newer` | *Startup* → *Docker Image* で新しいイメージを選ぶか、Python 版を使ってください。 |

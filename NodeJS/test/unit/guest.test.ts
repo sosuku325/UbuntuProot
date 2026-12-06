@@ -52,6 +52,7 @@ it('writes the same files as the Python version', { skip: !fs.existsSync(PYTHON_
   assert.equal(templates.bashrc('my', 'my.box'), python('bashrc'));
   assert.equal(templates.shrc('my', 'my.box'), python('shrc'));
   assert.equal(templates.hostname('my.box'), python('hostname'));
+  assert.equal(templates.env(), python('env'));
   assert.equal(templates.aptDefaults(), python('apt-defaults.conf'));
   assert.equal(templates.aptConf(), python('apt.conf'));
 });

@@ -20,7 +20,7 @@ it('keeps its data next to UbuntuProot.js', () => {
     } catch (error) {
       output = (error as { stdout: string }).stdout;
     }
-    assert.ok(output.includes(`${path.join(folder, '.env')} not found`), output);
+    assert.ok(output.includes('Created .env') && fs.existsSync(path.join(folder, '.env')), output);
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }

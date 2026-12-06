@@ -3,11 +3,12 @@ from __future__ import annotations
 import difflib
 import ipaddress
 import os
+import pkgutil
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from .output import Fatal, warn
+from .output import Fatal, say, warn
 
 KEYS = ("OS", "HOSTNAME", "PASSWORD", "PORT", "DNS")
 _LINE = re.compile(r"(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)")
@@ -27,8 +28,10 @@ class Config:
 
     @classmethod
     def load(cls, path: Path, quiet: bool = False) -> Config:
-        if not path.is_file():
-            raise Fatal(f"{path} not found. Create it with OS=, HOSTNAME= and PASSWORD=.")
+        if not path.exists():
+            with os.fdopen(os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as file:
+                file.write(pkgutil.get_data(__package__, "templates/env"))
+            say(f"Created {path.name} with every setting.")
         env = read_env_file(path)
         unknown = [] if quiet else sorted(set(env) - set(KEYS))
         for key in unknown:

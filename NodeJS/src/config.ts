@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
-import { Fatal, warn } from './output.ts';
+import { Fatal, say, warn } from './output.ts';
+import * as templates from './templates.ts';
 
 export const KEYS = ['OS', 'HOSTNAME', 'PASSWORD', 'PORT', 'DNS'];
 const LINE = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$/;
@@ -17,8 +18,9 @@ export interface Config {
 }
 
 export function loadConfig(file: string): Config {
-  if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile()) {
-    throw new Fatal(`${file} not found. Create it with OS=, HOSTNAME= and PASSWORD=.`);
+  if (!fs.existsSync(file)) {
+    fs.writeFileSync(file, templates.env(), { mode: 0o600, flag: 'wx' });
+    say(`Created ${path.basename(file)} with every setting.`);
   }
   const env = readEnvFile(file);
   for (const key of [...env.keys()].filter((key) => !KEYS.includes(key)).sort()) {

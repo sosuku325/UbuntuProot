@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, it, mock } from 'node:test';
-import { loadConfig, readEnvFile, type Config } from '../../src/config.ts';
+import { KEYS, loadConfig, readEnvFile, type Config } from '../../src/config.ts';
 import { Fatal } from '../../src/output.ts';
 
 let folder: string;
@@ -70,7 +70,14 @@ it('warns about typos and short passwords', () => {
   assert.ok(warnings.some((warning) => warning.includes('shorter than 8')));
 });
 
-it('says where .env is missing', () => {
-  const missing = path.join(folder, 'no-such-folder', '.env');
-  assert.throws(() => loadConfig(missing), new RegExp(`${missing.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} not found`));
+it('creates a missing .env with every setting', () => {
+  const file = path.join(folder, '.env');
+  const write = mock.method(process.stdout, 'write', () => true);
+  try {
+    assert.throws(() => loadConfig(file), /PASSWORD is empty/);
+  } finally {
+    write.mock.restore();
+  }
+  assert.deepEqual([...readEnvFile(file).keys()].sort(), [...KEYS].sort());
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600);
 });

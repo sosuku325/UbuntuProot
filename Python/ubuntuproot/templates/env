@@ -1,0 +1,10 @@
+# UbuntuProot settings: restart the server after a change
+# Any container image, such as debian:13 or alpine
+OS=ubuntu:26.04
+HOSTNAME=myvps
+# Required: root's password for SSH, SFTP and the web terminal
+PASSWORD=
+# Empty on Pterodactyl. Elsewhere: the port to use
+PORT=
+# Empty: the host's DNS. Example: 1.1.1.1,8.8.8.8
+DNS=

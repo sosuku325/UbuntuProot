@@ -1,4 +1,5 @@
 import os
+import stat
 import tempfile
 import unittest
 from pathlib import Path
@@ -85,11 +86,16 @@ class ConfigLoadTest(unittest.TestCase):
         _, warnings = self.load("OS=alpine\nHOSTNAME=box\nHOSTNAM=x\nPASSWORD=short\nPORT=1\n", quiet=True)
         self.assertEqual(warnings, [])
 
-    def test_missing_file(self):
-        missing = Path(tempfile.gettempdir(), "no-such-folder", ".env")
-        with self.assertRaises(Fatal) as caught:
-            config.Config.load(missing)
-        self.assertIn(f"{missing} not found", str(caught.exception))
+    def test_a_missing_file_is_created_with_every_setting(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name, ".env")
+        with mock.patch.object(config, "say") as say, self.assertRaises(Fatal) as caught:
+            config.Config.load(path)
+        self.assertIn("PASSWORD is empty", str(caught.exception))
+        self.assertEqual(sorted(config.read_env_file(path)), sorted(config.KEYS))
+        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+        say.assert_called_once_with("Created .env with every setting.")
 
 
 if __name__ == "__main__":

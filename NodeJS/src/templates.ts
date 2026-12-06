@@ -1,6 +1,21 @@
-// files written into the VPS, identical to Python/ubuntuproot/templates
+// files UbuntuProot writes, identical to Python/ubuntuproot/templates
 const HEADER = '# UbuntuProot: overwritten at every start';
 const APT_HEADER = '// UbuntuProot: overwritten at every start';
+
+export function env(): string {
+  return lines(
+    '# UbuntuProot settings: restart the server after a change',
+    '# Any container image, such as debian:13 or alpine',
+    'OS=ubuntu:26.04',
+    'HOSTNAME=myvps',
+    "# Required: root's password for SSH, SFTP and the web terminal",
+    'PASSWORD=',
+    '# Empty on Pterodactyl. Elsewhere: the port to use',
+    'PORT=',
+    "# Empty: the host's DNS. Example: 1.1.1.1,8.8.8.8",
+    'DNS=',
+  );
+}
 
 export function bashrc(short: string, full: string): string {
   return lines(
