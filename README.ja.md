@@ -17,8 +17,8 @@ Python・Node.js サーバーや任意の Linux マシンの中で、Ubuntu・De
 
 | バージョン | ファイル | 必要なもの |
 |---|---|---|
-| Python | [`UbuntuProot.pyz`](https://github.com/sosuku325/UbuntuProot-Lastest/releases/latest/download/UbuntuProot.pyz) | Python 3.7 以上 |
-| Node.js | [`UbuntuProot.js`](https://github.com/sosuku325/UbuntuProot-Lastest/releases/latest/download/UbuntuProot.js) | Node.js 18 以上 |
+| Python | [`UbuntuProot.pyz`](https://github.com/sosuku325/UbuntuProot/releases/latest/download/UbuntuProot.pyz) | Python 3.7 以上 |
+| Node.js | [`UbuntuProot.js`](https://github.com/sosuku325/UbuntuProot/releases/latest/download/UbuntuProot.js) | Node.js 18 以上 |
 
 どちらも同じ `.env` と `vps/` フォルダを使うので、いつでも入れ替えられます。
 
