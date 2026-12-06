@@ -16,8 +16,8 @@ Ubuntu・Debian・Alpine・Arch・Fedora などの本物の Linux を [PRoot](ht
 
 | バージョン | ファイル | 必要なもの |
 |---|---|---|
-| Python | [`UbuntuProot.pyz`](https://github.com/sosuku325/UbuntuProot-Lastest/raw/main/Python/UbuntuProot.pyz) | Python 3.7 以上 |
-| Node.js | [`UbuntuProot.js`](https://github.com/sosuku325/UbuntuProot-Lastest/raw/main/NodeJS/UbuntuProot.js) | Node.js 18 以上 |
+| Python | [`UbuntuProot.pyz`](https://github.com/sosuku325/UbuntuProot-Lastest/releases/latest/download/UbuntuProot.pyz) | Python 3.7 以上 |
+| Node.js | [`UbuntuProot.js`](https://github.com/sosuku325/UbuntuProot-Lastest/releases/latest/download/UbuntuProot.js) | Node.js 18 以上 |
 
 どちらも同じ `.env` と `vps/` フォルダを使うので、いつでも入れ替えられます。
 
@@ -317,6 +317,9 @@ ARM では確認していません。ARM のサーバーでは Alpine の PRoot 
 
 どちらの結合テストでも `UBUNTUPROOT_TEST_OS` と `UBUNTUPROOT_TEST_DISTROS` で対象のシステムを選べます。
 `UBUNTUPROOT_TEST_NODE` は Node.js 版のサーバーを別の Node.js で動かします。
+
+新しい版を公開するには、`Python/UbuntuProot.pyz` と `NodeJS/UbuntuProot.js` を GitHub の新しいリリースに添付します。
+上のダウンロードのリンクは、常に最新のリリースを指します。
 
 ## ライセンス
 

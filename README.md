@@ -17,8 +17,8 @@ There are two equivalent versions. Use the one your server runs:
 
 | Version | File | Needs |
 |---|---|---|
-| Python | [`UbuntuProot.pyz`](https://github.com/sosuku325/UbuntuProot-Lastest/raw/main/Python/UbuntuProot.pyz) | Python 3.7 or newer |
-| Node.js | [`UbuntuProot.js`](https://github.com/sosuku325/UbuntuProot-Lastest/raw/main/NodeJS/UbuntuProot.js) | Node.js 18 or newer |
+| Python | [`UbuntuProot.pyz`](https://github.com/sosuku325/UbuntuProot-Lastest/releases/latest/download/UbuntuProot.pyz) | Python 3.7 or newer |
+| Node.js | [`UbuntuProot.js`](https://github.com/sosuku325/UbuntuProot-Lastest/releases/latest/download/UbuntuProot.js) | Node.js 18 or newer |
 
 Both use the same `.env` and `vps/` folder, so you can switch at any time.
 
@@ -324,6 +324,9 @@ which ends with the bundled packages' licenses. In the `NodeJS` folder, with Nod
 
 In both versions' integration tests, `UBUNTUPROOT_TEST_OS` and `UBUNTUPROOT_TEST_DISTROS` choose the
 systems; `UBUNTUPROOT_TEST_NODE` runs the Node.js server with another Node.js.
+
+To publish a version, attach `Python/UbuntuProot.pyz` and `NodeJS/UbuntuProot.js` to a new GitHub release;
+the download links above always point to the latest one.
 
 ## License
 
