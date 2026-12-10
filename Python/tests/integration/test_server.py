@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 from harness import (HOSTNAME, PACKAGE_CHECK, PASSWORD, SSH_OPTIONS, WORK_DIR, Server, cpu_limit, free_port,
-                     memory_limit, pids_of, requires_linux_tools, run, running_from, ssh_key, traced)
+                     memory_limit, pids_of, requires_linux_tools, run, running_from, showing, ssh_key, traced)
 from ubuntuproot.unpack import remove, resolve_in_root
 
 OS = os.environ.get("UBUNTUPROOT_TEST_OS", "ubuntu:24.04")
@@ -176,6 +176,16 @@ class ServerTest(unittest.TestCase):
                          f"-H 'Connection: Upgrade' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Protocol: tty' "
                          f"-H 'Sec-WebSocket-Key: {base64.b64encode(os.urandom(16)).decode()}' http://{address}/ws")
         self.assertNotEqual(cross_site.stdout, "101")
+        self.assertEqual(showing(PASSWORD), [], "PASSWORD shows in the process list")
+
+    def test_web_terminal_blocks_password_guessing(self):
+        address = f"127.0.0.1:{self.server.port}"
+        guess = "curl -s -o /dev/null -w '%{http_code}' --max-time 5 --interface 127.0.0.2"
+        answers = [run(f"{guess} -u root:guess-{number} http://{address}/").stdout for number in range(10)]
+        self.assertEqual(answers, ["401"] * 9 + ["000"])
+        self.assertEqual(run(f"{guess} -u root:{PASSWORD} http://{address}/").stdout, "000")
+        self.assertIn("Blocked 127.0.0.2", self.server.output())
+        self.assertEqual(run(f"curl -s -o /dev/null -w '%{{http_code}}' -u root:{PASSWORD} http://{address}/").stdout, "200")
 
     def test_panel_console(self):
         since = self.server.mark()

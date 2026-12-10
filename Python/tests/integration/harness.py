@@ -178,6 +178,10 @@ def pids_of(*argv: str) -> list:
     return [pid for pid in _pids() if _read_proc(pid, "cmdline") == wanted]
 
 
+def showing(text: str) -> list:  # processes whose command line contains text
+    return [pid for pid in _pids() if text.encode() in _read_proc(pid, "cmdline")]
+
+
 def running_from(folder: Path) -> list:
     found = []
     for pid in _pids():

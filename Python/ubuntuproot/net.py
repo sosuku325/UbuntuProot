@@ -71,7 +71,7 @@ def reason(exc: BaseException) -> str:
     return str(exc) or type(exc).__name__
 
 
-def relay(first, second) -> None:
+def relay(first, second, inspect=None) -> None:  # inspect sees what first sends and returns what to pass on
     peers = {first: second, second: first}
     try:
         with selectors.DefaultSelector() as selector:  # epoll: no limit of 1024 descriptors, unlike select()
@@ -82,6 +82,8 @@ def relay(first, second) -> None:
                     data = key.fileobj.recv(65536)
                     if not data:
                         return
+                    if inspect and key.fileobj is first:
+                        data = inspect(data)
                     peers[key.fileobj].sendall(data)
     except (OSError, EOFError, ValueError):
         pass

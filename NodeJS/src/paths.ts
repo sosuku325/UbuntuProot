@@ -13,8 +13,15 @@ export const RUN_DIR = path.join(DATA_DIR, 'run');
 export const STATE_FILE = path.join(DATA_DIR, 'state.json');
 
 export function socketPath(name: string): string {
-  const preferred = path.join(RUN_DIR, `${name}.sock`);
-  if (Buffer.byteLength(preferred) <= 100) return preferred; // UNIX socket paths are limited to 108 bytes
-  const folder = crypto.createHash('sha1').update(BASE_DIR).digest('hex').slice(0, 8);
-  return path.join(os.tmpdir(), `ubuntuproot-${process.getuid?.() ?? 0}-${folder}-${name}.sock`);
+  let folder = RUN_DIR;
+  if (Buffer.byteLength(path.join(folder, `${name}.sock`)) > 100) { // UNIX socket paths are limited to 108 bytes
+    const hash = crypto.createHash('sha1').update(BASE_DIR).digest('hex').slice(0, 8);
+    folder = path.join(os.tmpdir(), `ubuntuproot-${process.getuid?.() ?? 0}-${hash}`);
+  }
+  // ttyd trusts whoever reaches its socket
+  fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
+  const info = fs.lstatSync(folder);
+  if (!info.isDirectory() || info.uid !== process.getuid?.()) throw new Error(`${folder} is not a folder of this user`);
+  fs.chmodSync(folder, 0o700);
+  return path.join(folder, `${name}.sock`);
 }

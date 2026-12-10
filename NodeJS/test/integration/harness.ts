@@ -165,6 +165,10 @@ export function pidsOf(...argv: string[]): number[] {
   return pids().filter((pid) => readProc(pid, 'cmdline') === wanted);
 }
 
+export function showing(text: string): number[] { // processes whose command line contains text
+  return pids().filter((pid) => readProc(pid, 'cmdline').includes(text));
+}
+
 export function runningFrom(folder: string): number[] {
   return pids().filter((pid) => {
     try {

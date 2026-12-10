@@ -9,7 +9,8 @@ import ssh2 from 'ssh2';
 import { sleep } from '../../src/net.ts';
 import { remove, resolveInRoot } from '../../src/unpack.ts';
 import {
-  HOSTNAME, PACKAGE_CHECK, PASSWORD, SSH_OPTIONS, Server, WORK_DIR, cpuLimit, freePort, memoryLimit, missingTools, pidsOf, run, runAsync, runningFrom, sshKey, traced,
+  HOSTNAME, PACKAGE_CHECK, PASSWORD, SSH_OPTIONS, Server, WORK_DIR, cpuLimit, freePort, memoryLimit, missingTools, pidsOf, run, runAsync, runningFrom, showing,
+  sshKey, traced,
 } from './harness.ts';
 
 const OS = process.env.UBUNTUPROOT_TEST_OS ?? 'ubuntu:24.04';
@@ -222,6 +223,17 @@ describe('server', { skip: missingTools }, () => {
     const crossSite = run(`${status} -u root:${PASSWORD} -H 'Origin: http://evil.example' -H 'Upgrade: websocket' -H 'Connection: Upgrade' ` +
       `-H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Protocol: tty' -H 'Sec-WebSocket-Key: ${crypto.randomBytes(16).toString('base64')}' http://${address}/ws`);
     assert.notEqual(crossSite.stdout, '101');
+    assert.deepEqual(showing(PASSWORD), [], 'PASSWORD shows in the process list');
+  });
+
+  it('blocks password guessing in the web terminal', async () => {
+    const address = `127.0.0.1:${server.port}`;
+    const guess = "curl -s -o /dev/null -w '%{http_code}' --max-time 5 --interface 127.0.0.2";
+    const answers = Array.from({ length: 10 }, (_, number) => run(`${guess} -u root:guess-${number} http://${address}/`).stdout);
+    assert.deepEqual(answers, [...Array(9).fill('401'), '000']);
+    assert.equal(run(`${guess} -u root:${PASSWORD} http://${address}/`).stdout, '000');
+    assert.ok(await server.waitFor('Blocked 127.0.0.2', 10_000), server.output().slice(-500));
+    assert.equal(run(`curl -s -o /dev/null -w '%{http_code}' -u root:${PASSWORD} http://${address}/`).stdout, '200');
   });
 
   it('is a root shell on the panel console', async () => {

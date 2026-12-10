@@ -115,7 +115,7 @@ class Gateway:
                 self.ssh.handle(connection, ip)
             elif kind == "http":
                 if self.web:
-                    self.web.handle(connection)
+                    self.web.handle(connection, ip)
                 else:
                     connection.sendall(UNAVAILABLE)
         except (OSError, EOFError):

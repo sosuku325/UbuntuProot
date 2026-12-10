@@ -39,10 +39,10 @@ export async function run(): Promise<number> {
   const processes = new Processes(proot);
   const guard = new LoginGuard();
   const ssh = new SSHServer(guest, processes, guard, config.password, ttyd);
-  const web = ttyd ? new WebTerminal(ttyd, guest, config, processes) : undefined;
+  const web = ttyd ? new WebTerminal(ttyd, guest, config, processes, guard) : undefined;
   const gateway = new Gateway(config.port, {
     ssh: (socket) => ssh.handle(socket),
-    http: (socket) => (web ? web.handle(socket) : void socket.end(UNAVAILABLE)),
+    http: (socket, ip) => (web ? web.handle(socket, ip) : void socket.end(UNAVAILABLE)),
   }, guard);
   await gateway.listen();
   const stopped = new Promise<void>((resolve) => {

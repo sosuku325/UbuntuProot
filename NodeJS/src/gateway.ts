@@ -13,7 +13,7 @@ const KNOWN_STARTS = [...HTTP_METHODS, 'SSH-'];
 const LISTEN_ERRORS: Record<string, string> = { EADDRINUSE: 'the port is already in use', EACCES: 'permission denied' };
 
 export type Kind = 'ssh' | 'http' | 'unknown' | 'closed';
-export type Handler = (socket: net.Socket) => void;
+export type Handler = (socket: net.Socket, ip: string) => void;
 
 export class LoginGuard {
   private failures = new Map<string, number[]>();
@@ -108,8 +108,8 @@ export class Gateway {
     socket.setNoDelay(true);
     sniff(socket)
       .then((kind) => {
-        if (kind === 'ssh') this.handlers.ssh(socket);
-        else if (kind === 'http') this.handlers.http(socket);
+        if (kind === 'ssh') this.handlers.ssh(socket, ip);
+        else if (kind === 'http') this.handlers.http(socket, ip);
         else socket.destroy();
       })
       .catch((error: Error) => {

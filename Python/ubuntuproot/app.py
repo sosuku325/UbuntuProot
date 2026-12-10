@@ -51,7 +51,7 @@ def run(config: Config) -> int:
     processes = Processes(proot)
     guard = LoginGuard()
     ssh = SSHServer(guest, processes, guard, config.password)
-    web = WebTerminal(ttyd, guest, config) if ttyd else None
+    web = WebTerminal(ttyd, guest, config, guard) if ttyd else None
     gateway = Gateway(config.port, ssh, web, guard)
     stop = threading.Event()
     for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):

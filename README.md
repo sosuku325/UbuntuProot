@@ -38,8 +38,8 @@ Both use the same `.env` and `vps/` folder, so you can switch at any time.
 - **Settings live in `.env` only.** The first start creates it with every setting.
 - **Behaves like a server.** `nohup` jobs keep running after logout, `/etc/rc.local` runs at every start,
   and Ctrl+C, job control and window resizing work.
-- **Careful with security.** Repeated failed SSH logins are blocked, package signatures stay checked and
-  the password is never printed.
+- **Careful with security.** Repeated failed logins are blocked, package signatures stay checked and the
+  password is never printed.
 
 ## Requirements
 
@@ -230,6 +230,8 @@ flowchart LR
 
 - The gateway reads the first bytes of each connection: `SSH-…` or silence goes to the SSH server, an HTTP
   request to ttyd on a private socket.
+- The gateway checks web terminal logins itself and gives ttyd a random password of its own, so failed
+  logins count as they do over SSH and `PASSWORD` never shows in the process list.
 - PRoot runs programs with `vps/rootfs` as `/` and makes them believe they are root, without real
   privileges. The host's `/dev`, `/proc` and `/sys` are shared.
 - Like [LXCFS](https://github.com/lxc/lxcfs), PRoot lays files over the host's: `/proc/meminfo`,
@@ -271,14 +273,12 @@ that build also ran Ubuntu 24.04, 25.10, 26.04 and Debian 13 without problems.
 ## Security notes
 
 - Everything in the VPS runs as the server's own user. "root" inside is not real root.
-- After 10 failed SSH password logins within 10 minutes, the address is blocked for 15 minutes. Failed
-  logins in the web terminal are not counted. SSH connections that don't log in within 2 minutes are
-  closed, and one address may hold at most 16 connections, 64 in all.
+- After 10 failed password logins within 10 minutes, over SSH or in the web terminal, the address is
+  blocked for 15 minutes. SSH connections that don't log in within 2 minutes are closed, and one address
+  may hold at most 16 connections, 64 in all.
 - Use a long random `PASSWORD`, or SSH keys in `/root/.ssh/authorized_keys`. Options in that file, such as
   `from=` or `command=`, are not applied.
 - The web terminal accepts WebSocket connections only from its own page.
-- ttyd gets `PASSWORD` as a command-line option, so other users of a shared Linux machine can see it in
-  the process list. Panels give each server its own container, where this does not apply.
 
 ## Upgrading from v2
 
